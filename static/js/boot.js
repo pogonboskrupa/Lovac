@@ -7,6 +7,7 @@ import { setStorageReporter } from './storage.js';
 import { onQualityChange, connectionDetail } from './net.js';
 import { showScreen, toast, alarm, initTheme, handleBack, wireMenu, escapeHtml } from './ui.js';
 import { cachedPublicSections, fetchPublicSections } from './sekcije-javno.js';
+import { rememberGroupLeaderWish, flushGroupLeaderWish, initGroupLeaderWish } from './grupovodja-zahtjev-ui.js';
 import { initMap } from './map.js';
 import { initGps } from './gps.js';
 import { initPostavke } from './postavke.js';
@@ -147,6 +148,7 @@ function enter(screen) {
       ['traka', () => initTraka()],
       ['divljac', () => initDivljac()],
       ['pregled', () => initPregled()],
+      ['zahtjev grupovođe', () => initGroupLeaderWish()],
       ['statistika', () => initStatistika()],
       ['prijave', () => initPrijave()],
       ['ping', () => initPing()],
@@ -222,7 +224,7 @@ function renderTrial(profile) {
 
 function readForm(form) {
   const fd = new FormData(form);
-  return { ime: fd.get('ime'), prezime: fd.get('prezime'), nadimak: fd.get('nadimak'), pin: fd.get('pin'), sekcija: fd.get('sekcija') || '' };
+  return { ime: fd.get('ime'), prezime: fd.get('prezime'), nadimak: fd.get('nadimak'), pin: fd.get('pin'), sekcija: fd.get('sekcija') || '', grupovodja: fd.get('grupovodja') === 'on' };
 }
 
 // Zadnje ime i prezime (bez PIN-a) se pamte da lovac poslije odjave ne kuca sve iznova.
@@ -303,6 +305,8 @@ function wireAuthForms() {
     try {
       const data = readForm(form);
       const profile = action === 'registracija' ? await register(data) : await login(data);
+      // Grupovođa se može sam registrovati: zahtjev ide vodstvu na odobrenje (želja čeka lokalno dok ne stigne).
+      if (action === 'registracija' && data.grupovodja && data.sekcija) { rememberGroupLeaderWish(data.sekcija); flushGroupLeaderWish(); }
       status.textContent = '';
       try { localStorage.setItem(ZADNJA_PRIJAVA, JSON.stringify({ ime: data.ime, prezime: data.prezime, nadimak: data.nadimak || '' })); } catch { /* nije bitno */ }
       form.pin.value = '';

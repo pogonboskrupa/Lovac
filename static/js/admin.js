@@ -8,6 +8,7 @@ import { idbGet } from './db.js';
 import { saveSoft } from './storage.js';
 import { initialsOf } from './lokacija.js';
 import { profileRoles } from './profil.js';
+import { requestFor, requestLine } from './grupovodja-zahtjev.js';
 import { userState, STATE_LABELS, usersOverview, filterUsers, filterCounts, reviewOrder, sectionLines, USER_FILTERS, pendingBadgeText, approvableRequests, approveLabel, registeredText, roleInfo, sectionTargets, leaderTargets, rolesOverview, rolesText } from './korisnici-pregled.js';
 import { downloadSekcije } from './sekcije-ui.js';
 import { assignRole } from './uloge-dodjela.js';
@@ -136,6 +137,9 @@ function userRow(u, meId, data, users, now = Date.now()) {
   const ja = u.id === meId;
   const state = userState(u, now);
   const reqs = approvableRequests(u.id, data);
+  const gvZahtjev = ja ? null : requestFor(u.id, data.gvZahtjevi || []);
+  const gvDugmad = gvZahtjev ? `<button type="button" class="dugme glavno" data-akcija="gv-zahtjev-odobri">Odobri kao grupovođu</button>
+    <button type="button" class="dugme" data-akcija="gv-zahtjev-odbij" data-dvaput="Dodirni ponovo — odbija zahtjev">Odbij zahtjev</button>` : '';
   const odobri = ja ? '' : `<button type="button" class="dugme${u.odobren ? '' : ' glavno'}" data-akcija="odobri">${u.odobren ? 'Opozovi pristup' : approveLabel(reqs)}</button>`;
   const obrisi = ja ? '' : '<button type="button" class="dugme" data-akcija="obrisi" data-dvaput="Dodirni ponovo za brisanje">Obriši</button>';
   const skriven = (data.izvanPregleda || []).some((x) => x.korisnik_id === u.id);
@@ -162,7 +166,8 @@ function userRow(u, meId, data, users, now = Date.now()) {
       </div>
       ${roles.length ? `<div class="kor-uloge">${roles.map((r) => `<span class="kor-cip kor-uloga" data-uloga="${r.kod}">${escapeHtml(r.tekst)}</span>`).join('')}</div>` : ''}
       ${lines.map((l) => `<p class="sitno kor-red">${escapeHtml(l)}</p>`).join('')}
-      <div class="red-dugmadi">${odobri}</div>
+      ${gvZahtjev ? `<p class="sitno kor-red kor-gv-zahtjev">${escapeHtml(requestLine(gvZahtjev, data.sekcije, data.reviri))}</p>` : ''}
+      <div class="red-dugmadi">${gvDugmad}${odobri}</div>
       <details class="kor-vise"${otvoreno.has(u.id) ? ' open' : ''}>
         <summary>Upravljanje</summary>
         ${sectionsBlock(u, info, data)}
@@ -263,6 +268,11 @@ export function initAdmin() {
     }
     // Sekcije iz keša (ko je gdje i ko je šta); u pozadini se osvježe sa servera, bez keša se redovi jednostavno ne prikazuju.
     try { sekData = { ...sekData, ...((await idbGet('spiskovi', 'sekcije'))?.rows || {}) }; } catch { /* keš nije obavezan */ }
+    // Zahtjevi za ulogu grupovođe (migracija 055); bez tabele ili veze ostaje prazno.
+    try {
+      const { data: gvz, error: gvErr } = await sb().from('zahtjevi_grupovodje').select('*');
+      sekData = { ...sekData, gvZahtjevi: gvErr ? [] : (gvz || []) };
+    } catch { sekData = { ...sekData, gvZahtjevi: [] }; }
     saveSoft(CEKA_KEY, usersOverview(users).ceka + usersOverview(users).probni);
     saveSoft('lovac.korisnici.sazetak', usersOverview(users)); // prikazuje ga tab Struktura LD Grmeč
     document.dispatchEvent(new CustomEvent('korisnici:promjena'));
@@ -292,6 +302,15 @@ export function initAdmin() {
         }, u.odobren ? 'Pristup opozvan' : reqs.length ? 'Korisnik odobren i primljen u sekciju' : 'Korisnik odobren');
         break;
       }
+      case 'gv-zahtjev-odobri':
+        await run(() => callRpc('odobri_grupovodju', { p_korisnik: u.id }), 'Grupovođa odobren: nalog, sekcija i grupa su napravljeni');
+        break;
+      case 'gv-zahtjev-odbij':
+        await run(async () => {
+          const { error } = await sb().from('zahtjevi_grupovodje').delete().eq('korisnik_id', u.id);
+          if (error) throw new Error(error.message);
+        }, 'Zahtjev za grupovođu odbijen');
+        break;
       case 'obrisi':
         await run(() => callRpc('admin_obrisi_korisnika', { p_korisnik: u.id }), 'Korisnik obrisan');
         break;

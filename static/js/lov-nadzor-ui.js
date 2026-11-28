@@ -39,7 +39,7 @@ export function initLovNadzor() {
     return supervisedHunts(await cachedSekcije(), await idbAll('lovovi'), me, memberName);
   };
   const render = () => {
-    $('lnz-opseg').textContent = last.scope?.sve ? 'Cijelo društvo' : `Tvoj revir`;
+    $('lnz-opseg').textContent = 'Svi lovovi u toku';
     $('lnz-stat-lovova').textContent = String(last.ukupno);
     $('lnz-stat-lovaca').textContent = String(last.ucesnika || 0);
     $('lnz-sadrzaj').innerHTML = pageHtml(last);

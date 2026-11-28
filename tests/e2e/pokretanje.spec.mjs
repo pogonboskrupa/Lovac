@@ -168,3 +168,23 @@ test('registracija: revir i sekcija se biraju sa servera (javne_sekcije), šalju
   expect(body.data.sekcija).toBe('55555555-0000-4000-8000-000000000002');
   expect(body.data.probni).toBe(true);
 });
+
+test('registracija: revir bez sekcija se vidi, a grupovođa se može prijaviti kao grupovođa', async ({ page }) => {
+  await fakeServerConfigHanging(page);
+  await page.route(/lazni\.supabase\.test/, async (r) => {
+    if (r.request().url().includes('/rpc/javne_sekcije')) {
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([
+        { sekcija_id: '55555555-0000-4000-8000-000000000001', naziv: 'Sekcija A', revir_id: '66666666-0000-4000-8000-000000000001', revir: 'Krupa' },
+        { sekcija_id: null, naziv: null, revir_id: '66666666-0000-4000-8000-000000000003', revir: 'Jezerski' },
+      ]) });
+    }
+    return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+  });
+  await page.goto('/');
+  await page.locator('#pr-mod [data-mod="registracija"]').click();
+  await expect(page.locator('#pr-revir option')).toHaveCount(3);
+  await page.selectOption('#pr-revir', { label: 'Jezerski' });
+  await expect(page.locator('#pr-sekcija')).toBeDisabled();
+  await expect(page.locator('#pr-sekcija option')).toHaveText('— revir još nema sekcija —');
+  await expect(page.locator('#pr-grupovodja')).toBeVisible();
+});

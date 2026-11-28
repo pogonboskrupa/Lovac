@@ -89,6 +89,19 @@ const kartica = (page, id) => page.locator(`#korisnici-spisak [data-id="${id}"]`
 const otvori = async (page, id) => { const k = kartica(page, id); await k.locator('summary').click(); return k; };
 const poslano = (z, uslov) => z.filter(uslov);
 
+test('zahtjev za grupovođu: pokazuje sekciju, odobravanje ide kroz RPC, odbijanje briše zahtjev', async ({ page }) => {
+  const { zahtjevi, db } = await setup(page);
+  db.zahtjevi_grupovodje = [{ korisnik_id: 'n1', sekcija_id: 's1' }];
+  await page.locator('#btn-korisnici-zatvori').click();
+  await page.locator('#btn-postavke').click();
+  await page.locator('#btn-korisnici').click();
+  const k = kartica(page, 'n1');
+  await expect(k).toContainText('Traži ulogu grupovođe: Krupa 1 (Krupa)');
+  await k.locator('[data-akcija="gv-zahtjev-odobri"]').click();
+  await expect.poll(() => zahtjevi.some((z) => z.rpc === 'odobri_grupovodju')).toBe(true);
+  expect(zahtjevi.find((z) => z.rpc === 'odobri_grupovodju').body).toEqual({ p_korisnik: 'n1' });
+});
+
 test('pregled: vodstvo, bez sekcije, filter po sekciji i brojke uloga', async ({ page }) => {
   await setup(page);
   // podaci o sekcijama stižu iz pozadinskog osvježavanja

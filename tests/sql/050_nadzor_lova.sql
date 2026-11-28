@@ -32,14 +32,14 @@ do $$ begin
   begin insert into public.lov_pozicije (lov_id, korisnik_id, lat, lon, t) values ('50000000-0000-4000-8000-0000000000b1', '00000000-0000-0000-0000-0000000050a1', 1, 1, now()); raise exception 'FAIL: predsjednik piše poziciju';
   exception when insufficient_privilege or check_violation then null; end;
 end $$;
--- lovovođa tog revira vidi, lovovođa drugog revira ne
+-- lovovođa tog revira vidi; od 055 i vodstvo drugog revira vidi (vodstvo vidi svaki lov)
 do $$ begin perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000050a2', true); end $$;
 do $$ begin assert (select count(*) from public.lov_pozicije) = 1, 'vodja revira vidi poziciju'; end $$;
 do $$ begin perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000050a3', true); end $$;
 do $$ begin
-  assert (select count(*) from public.lovovi where id = '50000000-0000-4000-8000-0000000000b1') = 0, 'tuđi revir ne vidi lov';
-  assert (select count(*) from public.lov_pozicije) = 0, 'tuđi revir ne vidi poziciju';
-  assert (select count(*) from public.lov_trag('50000000-0000-4000-8000-0000000000b1')) = 0, 'tuđi revir ne vidi trag';
+  assert (select count(*) from public.lovovi where id = '50000000-0000-4000-8000-0000000000b1') = 1, 'vodstvo tuđeg revira vidi lov (055: vodstvo vidi svaki lov)';
+  assert (select count(*) from public.lov_pozicije) = 1, 'vodstvo tuđeg revira vidi poziciju';
+  assert (select count(*) from public.lov_trag('50000000-0000-4000-8000-0000000000b1')) = 1, 'vodstvo tuđeg revira vidi trag';
 end $$;
 -- običan član druge (nepostojeće) sekcije ne vidi
 do $$ begin perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000050c2', true); end $$;

@@ -26,10 +26,10 @@ test('vodstvo cijelog društva vidi sve lovove u toku, grupisane po reviru; plan
   assert.equal(r.ucesnika, 6);
 });
 
-test('lovovođa revira vidi samo lovove svog revira, lovac ništa', () => {
+test('lovovođa revira vidi svaki lov u toku (ne samo svog revira), lovac ništa', () => {
   const r = supervisedHunts(ctx, recs, { id: 'rv' }, nm, now);
-  assert.equal(r.ukupno, 1);
-  assert.equal(r.reviri[0].naziv, 'Krupa');
+  assert.equal(r.ukupno, 2);
+  assert.deepEqual(r.reviri.map((x) => x.naziv), ['Krupa', 'Otoka']);
   assert.equal(supervisedHunts(ctx, recs, { id: 'lovac' }, nm, now).scope, null);
   assert.equal(supervisedHunts(ctx, recs, { id: 'lovac' }, nm, now).ukupno, 0);
   assert.equal(supervisedHunts(ctx, [], { id: 'pred' }, nm, now).ukupno, 0);

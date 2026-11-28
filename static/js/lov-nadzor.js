@@ -8,8 +8,11 @@ const byName = (a, b) => String(a || '').localeCompare(String(b || ''), 'bs');
 
 // recs: keš lovova [{ lov, ucesnici, sekcija, revir }]. Vraća lovove U TOKU u opsegu, grupisane po reviru.
 export function supervisedHunts(ctx = {}, recs = [], me, nameOf = (id) => id, now = Date.now()) {
-  const scope = overviewScope(me, ctx);
-  if (!scope) return { scope: null, reviri: [], ukupno: 0 };
+  // Vodstvo (administrator, predsjednik, lovočuvari, lovovođe svih nivoa) vidi SVAKI lov u toku (migracija 055).
+  const base = overviewScope(me, ctx);
+  const leadsSection = Boolean(me?.id) && (ctx.sekcije || []).some((s) => s.aktivno !== false && s.grupovodja_id === me.id);
+  if (!base && !leadsSection) return { scope: null, reviri: [], ukupno: 0 };
+  const scope = { ...(base || { reviri: new Set(), uloga: 'Lovovođa sekcije' }), sve: true, opis: 'Svi lovovi u toku.' };
   const sekcije = ctx.sekcije || [];
   const reviri = new Map();
   let ukupno = 0;

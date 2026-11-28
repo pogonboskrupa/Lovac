@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="static/libs/leaflet/leaflet.css">
 <link rel="stylesheet" href="static/css/app.css">
 <script>
-  const APP_VER = 'v1.9.7';
+  const APP_VER = 'v1.9.8';
   window.APP_VER = APP_VER;
 </script>
 </head>
@@ -97,6 +97,7 @@
           <select id="pr-revir" name="revir"><option value="">— izaberi revir —</option></select></label>
         <label class="pr-polje"><span>Sekcija <span class="sitno">(neobavezno)</span></span>
           <select id="pr-sekcija" name="sekcija" disabled><option value="">— izaberi sekciju —</option></select></label>
+        <label class="red-check" id="pr-grupovodja-blok"><input type="checkbox" id="pr-grupovodja" name="grupovodja"> Registrujem se kao grupovođa (vodim grupu lovaca u ovoj sekciji)</label>
         <p class="sitno">Ako izabereš sekciju, njen lovovođa sekcije, lovočuvar revira ili administrator odlučuje o prijemu (ili te prebacuje u drugu sekciju ako si pogriješio/la).</p>
         <p id="pr-sekcija-prazno" class="sitno" hidden>Spisak sekcija nije dostupan (nema veze sa serverom). Sekciju možeš zatražiti poslije prijave.</p>
       </div>
