@@ -34,8 +34,7 @@ returns boolean language sql stable security definer set search_path = public as
   end;
 $$;
 
-create or replace function public.postavi_grupu_lokacije()
-returns trigger language plpgsql security definer set search_path = public as $$
+create or replace function public.postavi_grupu_lokacije() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   new.grupa_id := public.moja_grupa_u_sekciji(new.sekcija_id, new.korisnik_id);
   return new;
@@ -45,8 +44,7 @@ create trigger grupa_lokacije before insert or update on public.sekcija_lokacije
   for each row execute function public.postavi_grupu_lokacije();
 
 -- Promjena grupe prekida dijeljenje: stari red bi inače ostao vidljiv staroj grupi.
-create or replace function public.ocisti_lokaciju_pri_promjeni_grupe()
-returns trigger language plpgsql security definer set search_path = public as $$
+create or replace function public.ocisti_lokaciju_pri_promjeni_grupe() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if new.grupa_id is distinct from old.grupa_id then
     delete from public.sekcija_lokacije where sekcija_id = new.sekcija_id and korisnik_id = new.korisnik_id;
