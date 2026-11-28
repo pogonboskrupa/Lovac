@@ -171,6 +171,8 @@ test('ukloni iz sekcije drugim dodirom; dodaj u sekciju; odbij zahtjev', async (
 test('imenuj lovovođu sekcije (pokazuje koga zamjenjuje) i skini ga', async ({ page }) => {
   const { zahtjevi, db } = await setup(page);
   const l = await otvori(page, 'l1');
+  // podaci o sekcijama stižu u pozadini: bez njih kartica nema izbor sekcije (čekamo, ne pogađamo)
+  await expect(l.locator('select[data-izbor="gv"]')).toBeAttached();
   const opcije = await l.locator('select[data-izbor="gv"] option').allTextContents();
   expect(opcije).toContain('Krupa 1 (Krupa) — zamjenjuje: Goran Lovovođa sekcije');
   expect(opcije).toContain('Krupa 2 (Krupa)');
@@ -370,8 +372,14 @@ test('Struktura LD Grmeč: lovac se pravi odmah u grupi (nalog + dodjela grupe),
 test('admin mijenja ime i prezime korisnika: server dobija ime i novi interni email za prijavu', async ({ page }) => {
   const { zahtjevi } = await setup(page);
   const b = await otvori(page, 'b1');
-  await b.locator('input[name="novo-ime"]').fill('Branimir');
-  await b.locator('input[name="novo-prezime"]').fill('Čeh');
+  await expect(b.locator('[data-grupa="gv"]')).toBeAttached(); // ponovno crtanje poslije podataka o sekcijama je gotovo
+  // podaci o sekcijama mogu stići (i ponovo nacrtati karticu) tačno između dva unosa: unos se ponavlja dok oba polja ne drže vrijednost
+  await expect(async () => {
+    await b.locator('input[name="novo-ime"]').fill('Branimir');
+    await b.locator('input[name="novo-prezime"]').fill('Čeh');
+    await expect(b.locator('input[name="novo-ime"]')).toHaveValue('Branimir');
+    await expect(b.locator('input[name="novo-prezime"]')).toHaveValue('Čeh');
+  }).toPass();
   await b.locator('[data-akcija="ime"]').click();
   await expect.poll(() => zahtjevi.some((z) => z.rpc === 'promijeni_ime')).toBe(true);
   expect(zahtjevi.find((z) => z.rpc === 'promijeni_ime').body).toEqual({ p_korisnik: 'b1', p_ime: 'Branimir', p_prezime: 'Čeh', p_email: 'branimir.ceh@lovci.grmec.app' });

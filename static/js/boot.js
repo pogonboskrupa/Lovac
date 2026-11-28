@@ -51,6 +51,7 @@ import { initStatistika } from './statistika-ui.js';
 import { initPrijave } from './prijave-ui.js';
 import { initPing } from './ping-ui.js';
 import { initOdaziv } from './odaziv-ui.js';
+import { initPodsjetnik, clearReminders } from './podsjetnik-ui.js';
 import { initGrupaIzbor } from './grupa-izbor-ui.js';
 import { initGrupaEkran } from './grupa-ui.js';
 import { initGrupaTraka } from './grupa-traka-ui.js';
@@ -153,6 +154,7 @@ function enter(screen) {
       ['prijave', () => initPrijave()],
       ['ping', () => initPing()],
       ['odaziv', () => initOdaziv()],
+      ['podsjetnici', () => initPodsjetnik()],
       ['grupa-izbor', () => initGrupaIzbor()],
       ['slike', () => initSlike(globalThis.L, map)],
       ['dojave', () => initDojave(globalThis.L, map)],
@@ -206,6 +208,7 @@ function safetyNet(err) {
 async function doLogout() {
   // Prvi (sinhroni) dio odjave briše keširan profil; ekran se mijenja odmah,
   // a odjava na serveru ide u pozadini.
+  clearReminders(); // alarmi pripadaju nalogu koji se odjavljuje
   const done = logout();
   enter('prijava');
   await done;

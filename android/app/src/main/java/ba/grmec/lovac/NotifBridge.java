@@ -111,6 +111,12 @@ public class NotifBridge {
         NotificationManagerCompat.from(activity).notify(nextId++, b.build());
     }
 
+    /** Podsjetnici za lov: JSON [{ id, kada, naslov, tekst }] zamjenjuje sve ranije; radi i kad je app ugašena. */
+    @JavascriptInterface
+    public void zakazi(String json) {
+        PodsjetnikReceiver.zakazi(activity.getApplicationContext(), json, true);
+    }
+
     @JavascriptInterface
     public void vibriraj() {
         Vibrator v = (Vibrator) activity.getSystemService(Context.VIBRATOR_SERVICE);
