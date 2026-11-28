@@ -132,6 +132,36 @@ test('lovovođa sekcije pravi nalog: server dobija interni email i PIN, nalog je
   await expect(page.locator('#forma-lovac-novi [name=pin]')).toHaveValue('');
 });
 
+test('novi lovac: prvo revir, pa sekcije tog revira, pa grupa (postojeća ili nova)', async ({ page }) => {
+  const server = makeServer();
+  server.db.grupe = [{ id: ID(700), sekcija_id: ID(200), grupovodja_id: GV.id }];
+  await setup(page, server, GV);
+  await withRpc(page, { odobren: true });
+  await openTab(page);
+  await page.locator('#btn-sk-novi').click();
+  await expect(page.locator('#ln-revir')).toHaveValue(R.krupa);
+  // sekcije su samo iz izabranog revira, a grupe iz izabrane sekcije
+  await expect(page.locator('#ln-sekcija option')).toHaveCount(1);
+  await expect(page.locator('#ln-grupa-izbor option')).toHaveCount(3); // bez grupe, postojeća grupa, nova grupa
+  await page.selectOption('#ln-grupa-izbor', ID(700));
+  await fillAndSend(page);
+  await expect(page.locator('#ln-gotovo')).toBeVisible();
+  const d = rpcCalls.find((c) => c.name === 'dodijeli_grupu');
+  expect(d.body).toEqual({ p_sekcija: ID(200), p_korisnik: ID(777), p_grupa: ID(700) });
+});
+
+test('novi lovac: izbor "nova grupa" pravi grupu sa lovcem kao grupovođom', async ({ page }) => {
+  const server = makeServer();
+  await setup(page, server, GV);
+  await withRpc(page, { odobren: true });
+  await openTab(page);
+  await page.locator('#btn-sk-novi').click();
+  await page.selectOption('#ln-grupa-izbor', '__nova');
+  await fillAndSend(page);
+  await expect(page.locator('#ln-gotovo')).toBeVisible();
+  await expect.poll(() => server.db.grupe?.some((g) => g.grupovodja_id === ID(777) && g.sekcija_id === ID(200))).toBe(true);
+});
+
 test('obični član samo predlaže: poruka kaže da lovovođa sekcije mora odobriti', async ({ page }) => {
   await setup(page, makeServer(), LOVAC);
   await withRpc(page, { odobren: false });

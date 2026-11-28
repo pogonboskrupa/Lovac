@@ -889,3 +889,6 @@ PGHOST=... PGUSER=... PGDATABASE=... bash scripts/sql-test.sh   # migracije 2x (
 
 **Provjera bugova poslije 1.9.8 (v1.9.9, bez migracije)**
 - Želja za grupovođu (`lovac.grupovodja.zahtjev`) nosi vlasnika (`korisnikId`) i šalje se samo za isti nalog: telefon može biti zajednički, pa bi tuđa želja inače postala zahtjev novog naloga. Kvačica "grupovođa" bez izabrane sekcije daje poruku umjesto da se tiho ignoriše. Poznato: "Gdje si?" odgovor dijeli lokaciju SAMO sa grupom primaoca (migracija 053), pa pitalac iz druge grupe ne vidi odgovor (osim vodstva).
+
+**Novi lovac: revir → sekcija → grupa (v2.0.0, bez migracije)**
+- Ekran Novi lovac (`novi-lovac-ui.js`): redoslijed izbora je `#ln-revir` (samo reviri u kojima smijem praviti naloge) → `#ln-sekcija` (sekcije tog revira) → `#ln-grupa-izbor` (bez grupe / postojeća grupa sekcije / "Nova grupa" = lovac postaje grupovođa kroz `assignRole('grupovodja_grupe')`). Grupe se preuzimaju u pozadini (`downloadSekcije({ grupe: true })`), izbor grupe se skriva za predlog (nalog nije odobren) i kad se otvara iz Struktura LD Grmeč sa unaprijed zadanom grupom. Pravilo šeme brojeva: poslije v1.9.9 dolazi v2.0.0.

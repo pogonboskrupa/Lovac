@@ -6,6 +6,7 @@ import { cachedSekcije, downloadSekcije } from './sekcije-ui.js';
 import { myStatus, creationMode } from './sekcije.js';
 import { toast, registerBackHandler, escapeHtml } from './ui.js';
 import { ULOGE_NOVOG, assignRole } from './uloge-dodjela.js';
+import { memberName } from './dijeljenje-ui.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -13,6 +14,8 @@ export function initNoviLovac() {
   const screen = $('lovac-novi');
   const form = $('forma-lovac-novi');
   let allowed = []; // [{ sekcija, mode }]
+  let ctxAll = { reviri: [], grupe: [], clanovi: [] };
+  const NOVA = '__nova'; // izbor "nova grupa": lovac postaje grupovođa nove grupe u sekciji
 
   const me = () => cachedProfile();
 
@@ -27,13 +30,17 @@ export function initNoviLovac() {
       .map((s) => ({ sekcija: s, mode: creationMode(myStatus(s, ctx.clanovi, me()?.id, Boolean(me()?.is_admin), ctx.lovocuvari)) }))
       .filter((x) => x.mode);
     if (!allowed.length) { toast('Nemaš pravo da praviš naloge'); return; }
-    $('ln-sekcija').innerHTML = allowed.map((x) => `<option value="${escapeHtml(x.sekcija.id)}"${x.sekcija.id === sekcijaId ? ' selected' : ''}>${escapeHtml(x.sekcija.naziv)}</option>`).join('');
+    ctxAll = ctx;
+    fillRevir(sekcijaId);
+    // Grupe se preuzimaju u pozadini (ne čeka se server); izbor grupe se tada samo dopuni.
+    if (!(ctx.grupe || []).length) downloadSekcije({ grupe: true }).then((d) => { ctxAll = { ...ctxAll, ...d }; if (!screen.hidden) fillGrupe(); }).catch(() => {});
     // Administrator pri pravljenju naloga odmah bira i ulogu (Korisnici i odobrenja → Novi korisnik)
     const admin = Boolean(me()?.is_admin);
     $('ln-uloga-blok').hidden = !admin;
     $('ln-uloga').innerHTML = ULOGE_NOVOG.map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.tekst)}</option>`).join('');
     if (uloga && [...$('ln-uloga').options].some((x) => x.value === uloga)) $('ln-uloga').value = uloga;
     $('ln-grupa-tekst').hidden = !grupaId;
+    $('ln-grupa-izbor-blok').hidden = Boolean(grupaId);
     if (grupaId) {
       $('ln-grupa-tekst').textContent = `Novi lovac odmah ulazi u grupu: ${grupa.tekst || 'izabrana grupa'}.`;
       $('ln-uloga-blok').hidden = true;
@@ -46,6 +53,33 @@ export function initNoviLovac() {
     screen.hidden = false;
   };
 
+  // Redoslijed izbora: revir → sekcija u tom reviru → grupa (postojeća, nova ili bez grupe).
+  const fillRevir = (sekcijaId) => {
+    const reviri = (ctxAll.reviri || []).filter((r) => allowed.some((x) => x.sekcija.revir_id === r.id));
+    const cilj = allowed.find((x) => x.sekcija.id === sekcijaId)?.sekcija.revir_id || reviri[0]?.id;
+    $('ln-revir').innerHTML = reviri.map((r) => `<option value="${escapeHtml(r.id)}"${r.id === cilj ? ' selected' : ''}>${escapeHtml(r.naziv)}</option>`).join('');
+    fillSekcije(sekcijaId);
+  };
+  const fillSekcije = (sekcijaId) => {
+    const revir = $('ln-revir').value;
+    const list = allowed.filter((x) => !revir || x.sekcija.revir_id === revir);
+    $('ln-sekcija').innerHTML = list.map((x) => `<option value="${escapeHtml(x.sekcija.id)}"${x.sekcija.id === sekcijaId ? ' selected' : ''}>${escapeHtml(x.sekcija.naziv)}</option>`).join('');
+    fillGrupe();
+    syncHint();
+  };
+  const fillGrupe = () => {
+    const sel = $('ln-grupa-izbor');
+    const prev = sel.value;
+    const sek = $('ln-sekcija').value;
+    const grupe = (ctxAll.grupe || []).filter((g) => g.sekcija_id === sek);
+    const ime = (id) => { const n = memberName(id); return n && n !== id ? n : ''; };
+    sel.innerHTML = '<option value="">Bez grupe (rasporedit će ga lovovođa)</option>'
+      + grupe.map((g) => `<option value="${escapeHtml(g.id)}">Grupa${ime(g.grupovodja_id) ? ` — grupovođa ${escapeHtml(ime(g.grupovodja_id))}` : ''}</option>`).join('')
+      + `<option value="${NOVA}">Nova grupa (ovaj lovac je grupovođa)</option>`;
+    if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
+    $('ln-grupa-izbor-blok').hidden = Boolean(grupaId) || modeFor(sek) !== 'direct';
+  };
+
   const modeFor = (sekcijaId) => allowed.find((x) => x.sekcija.id === sekcijaId)?.mode;
   const syncHint = () => {
     $('ln-uputa').textContent = modeFor($('ln-sekcija').value) === 'direct'
@@ -56,7 +90,8 @@ export function initNoviLovac() {
 
   const close = () => { screen.hidden = true; form.reset(); };
   $('btn-ln-zatvori').addEventListener('click', close);
-  $('ln-sekcija').addEventListener('change', syncHint);
+  $('ln-revir').addEventListener('change', () => fillSekcije(''));
+  $('ln-sekcija').addEventListener('change', () => { fillGrupe(); syncHint(); });
   registerBackHandler(() => { if (screen.hidden) return false; close(); return true; });
   document.addEventListener('lovac:novi', (e) => open(e.detail?.sekcijaId, e.detail?.uloga, e.detail?.grupaId ? { id: e.detail.grupaId, tekst: e.detail.grupaTekst } : null));
   $('btn-ln-jos').addEventListener('click', () => { $('ln-gotovo').hidden = true; form.hidden = false; form.reset(); syncHint(); });
@@ -75,14 +110,15 @@ export function initNoviLovac() {
       const direct = r.odobren;
       status.textContent = '';
       let ulogaGreska = '';
-      const uloga = $('ln-uloga-blok').hidden ? 'clan' : fd.get('uloga');
+      const izborGrupe = grupaId ? '' : String(fd.get('grupa') || '');
+      const uloga = izborGrupe === NOVA ? 'grupovodja_grupe' : ($('ln-uloga-blok').hidden ? 'clan' : fd.get('uloga'));
       if (direct && uloga !== 'clan') {
         try {
           await assignRole(getClient(), uloga, { userId: r.id, sekcija: allowed.find((x) => x.sekcija.id === sekcijaId).sekcija });
         } catch (err) { ulogaGreska = ` Uloga nije postavljena (${err.message}) — postavi je u Korisnici → Upravljanje → Uloge.`; }
       }
-      if (direct && grupaId) {
-        const { error } = await getClient().rpc('dodijeli_grupu', { p_sekcija: sekcijaId, p_korisnik: r.id, p_grupa: grupaId });
+      if (direct && (grupaId || (izborGrupe && izborGrupe !== NOVA))) {
+        const { error } = await getClient().rpc('dodijeli_grupu', { p_sekcija: sekcijaId, p_korisnik: r.id, p_grupa: grupaId || izborGrupe });
         if (error) ulogaGreska = ` Lovac nije dodan u grupu (${error.message}) — dodaj ga u kartici Grupe.`;
       }
       $('ln-gotovo-tekst').textContent = direct

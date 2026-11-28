@@ -274,7 +274,10 @@ export function initAdmin() {
     draw();
     // Zahtjevi za ulogu grupovođe (migracija 055) u pozadini: spisak se ne čeka na njih; bez tabele ili veze ostaje prazno.
     sb().from('zahtjevi_grupovodje').select('*').then(({ data: gvz, error: gvErr }) => {
-      sekData = { ...sekData, gvZahtjevi: gvErr ? [] : (gvz || []) };
+      const novi = gvErr ? [] : (gvz || []);
+      // Ponovno crtanje samo kad se nešto promijenilo: svako crtanje poništi izbor u listama koje admin upravo bira.
+      if (JSON.stringify(novi) === JSON.stringify(sekData.gvZahtjevi || [])) return;
+      sekData = { ...sekData, gvZahtjevi: novi };
       draw();
     }).catch(() => { /* ostaje kako je */ });
     if (refresh) downloadSekcije({ grupe: true }).then((d) => { sekData = { ...sekData, ...d }; draw(); }).catch(() => { /* ostaje keš */ });
