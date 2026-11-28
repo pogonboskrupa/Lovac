@@ -34,3 +34,11 @@ test('spisak je grupisan po reviru, revir i sekcija po nazivu', () => {
   assert.deepEqual(g.map((x) => x.revir), ['Krupa', 'Otoka']);
   assert.deepEqual(g[0].sekcije.map((s) => s.naziv), ['Krupa 1', 'Krupa 2']);
 });
+
+test('revir bez sekcija se prikazuje samo kad se traži (administrator), sa praznim spiskom', () => {
+  const reviri = [{ id: 'r1', naziv: 'Krupa' }, { id: 'r3', naziv: 'Jezerski' }, { id: 'r4', naziv: 'Ugašen', aktivno: false }];
+  const sekcije = [{ id: 's1', naziv: 'A', revir_id: 'r1' }];
+  assert.deepEqual(groupSectionsByRevir(sekcije, reviri).map((g) => g.revir), ['Krupa']);
+  const g = groupSectionsByRevir(sekcije, reviri, { includeEmpty: true });
+  assert.deepEqual(g.map((x) => [x.revir, x.sekcije.length]), [['Jezerski', 0], ['Krupa', 1]]);
+});

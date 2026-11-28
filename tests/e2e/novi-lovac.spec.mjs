@@ -150,6 +150,24 @@ test('novi lovac: prvo revir, pa sekcije tog revira, pa grupa (postojeća ili no
   expect(d.body).toEqual({ p_sekcija: ID(200), p_korisnik: ID(777), p_grupa: ID(700) });
 });
 
+test('novi lovac: administrator vidi i revir bez sekcija (Jezerski) i dobija poruku umjesto slanja', async ({ page }) => {
+  const server = makeServer();
+  const JEZ = ID(103);
+  server.db.reviri.push({ id: JEZ, naziv: 'Jezerski', aktivno: true });
+  server.db.korisnici = server.db.korisnici.map((k) => (k.id === GV.id ? { ...k, is_admin: true } : k)); // profil se osvježava sa servera
+  await setup(page, server, { ...GV, is_admin: true });
+  await withRpc(page, { odobren: true });
+  await page.goto('/');
+  await page.evaluate(() => document.dispatchEvent(new CustomEvent('lovac:novi', {})));
+  await expect(page.locator('#lovac-novi')).toBeVisible();
+  await expect(page.locator('#ln-revir option')).toHaveText(['Krupa', 'Otoka', 'Jezerski']);
+  await page.selectOption('#ln-revir', JEZ);
+  await expect(page.locator('#ln-sekcija option')).toHaveText('— revir još nema sekcija —');
+  await fillAndSend(page);
+  await expect(page.locator('#ln-status')).toContainText('još nema sekcija');
+  expect(rpcCalls).toHaveLength(0);
+});
+
 test('novi lovac: izbor "nova grupa" pravi grupu sa lovcem kao grupovođom', async ({ page }) => {
   const server = makeServer();
   await setup(page, server, GV);

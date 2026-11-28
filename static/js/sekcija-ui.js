@@ -202,7 +202,7 @@ export function initSekcijaEkran(L, map) {
     sel.hidden = admin || list.length < 2;
     const lista = $('sk-lista');
     lista.hidden = !admin || list.length === 0;
-    lista.innerHTML = admin ? groupSectionsByRevir(list, ctx.reviri).map((g) => `<span class="sk-lista-revir">Revir ${escapeHtml(g.revir)}</span>${g.sekcije.map((x) => `<button type="button" class="sk-lista-stavka" data-sid="${escapeHtml(x.id)}" aria-pressed="${Boolean(s && x.id === s.id)}"><span class="sek-logo mali" style="${escapeHtml(logoStyle(x))}"></span><b>${escapeHtml(x.naziv)}</b></button>`).join('')}`).join('') : '';
+    lista.innerHTML = admin ? groupSectionsByRevir(list, ctx.reviri, { includeEmpty: Boolean(me()?.is_admin) }).map((g) => `<span class="sk-lista-revir">Revir ${escapeHtml(g.revir)}${g.sekcije.length ? '' : ' — još nema sekcija'}</span>${g.sekcije.map((x) => `<button type="button" class="sk-lista-stavka" data-sid="${escapeHtml(x.id)}" aria-pressed="${Boolean(s && x.id === s.id)}"><span class="sek-logo mali" style="${escapeHtml(logoStyle(x))}"></span><b>${escapeHtml(x.naziv)}</b></button>`).join('')}`).join('') : '';
     sel.innerHTML = list.map((x) => `<option value="${escapeHtml(x.id)}" ${s && x.id === s.id ? 'selected' : ''}>${escapeHtml(x.naziv)}</option>`).join('');
     $('sk-prazno').hidden = Boolean(s);
     $('sk-sadrzaj').hidden = !s;

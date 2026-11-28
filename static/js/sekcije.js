@@ -164,8 +164,10 @@ export function seesSectionList(user, ctx = {}) {
 }
 
 // Sekcije po reviru (revir po nazivu, pa sekcija po nazivu): [{ revir, sekcije }].
-export function groupSectionsByRevir(sekcije, reviri = []) {
+export function groupSectionsByRevir(sekcije, reviri = [], { includeEmpty = false } = {}) {
   const by = new Map();
+  // Revir bez sekcija (npr. novi) se prikazuje sa praznim spiskom, da se vidi da postoji.
+  if (includeEmpty) for (const r of reviri.filter((v) => v.aktivno !== false)) by.set(r.naziv, []);
   for (const x of sekcije) {
     const r = reviri.find((v) => v.id === x.revir_id);
     const key = r?.naziv || '';

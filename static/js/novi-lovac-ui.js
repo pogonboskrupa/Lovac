@@ -55,7 +55,9 @@ export function initNoviLovac() {
 
   // Redoslijed izbora: revir → sekcija u tom reviru → grupa (postojeća, nova ili bez grupe).
   const fillRevir = (sekcijaId) => {
-    const reviri = (ctxAll.reviri || []).filter((r) => allowed.some((x) => x.sekcija.revir_id === r.id));
+    // Administrator vidi i revire koji još nemaju sekcije (npr. Jezerski), ostali samo revire u kojima smiju praviti naloge.
+    const reviri = (ctxAll.reviri || []).filter((r) => r.aktivno !== false
+      && (me()?.is_admin || allowed.some((x) => x.sekcija.revir_id === r.id)));
     const cilj = allowed.find((x) => x.sekcija.id === sekcijaId)?.sekcija.revir_id || reviri[0]?.id;
     $('ln-revir').innerHTML = reviri.map((r) => `<option value="${escapeHtml(r.id)}"${r.id === cilj ? ' selected' : ''}>${escapeHtml(r.naziv)}</option>`).join('');
     fillSekcije(sekcijaId);
@@ -63,7 +65,7 @@ export function initNoviLovac() {
   const fillSekcije = (sekcijaId) => {
     const revir = $('ln-revir').value;
     const list = allowed.filter((x) => !revir || x.sekcija.revir_id === revir);
-    $('ln-sekcija').innerHTML = list.map((x) => `<option value="${escapeHtml(x.sekcija.id)}"${x.sekcija.id === sekcijaId ? ' selected' : ''}>${escapeHtml(x.sekcija.naziv)}</option>`).join('');
+    $('ln-sekcija').innerHTML = !list.length ? '<option value="">— revir još nema sekcija —</option>' : list.map((x) => `<option value="${escapeHtml(x.sekcija.id)}"${x.sekcija.id === sekcijaId ? ' selected' : ''}>${escapeHtml(x.sekcija.naziv)}</option>`).join('');
     fillGrupe();
     syncHint();
   };
@@ -101,6 +103,7 @@ export function initNoviLovac() {
     const fd = new FormData(form);
     const sekcijaId = fd.get('sekcija');
     const status = $('ln-status');
+    if (!sekcijaId) { status.textContent = 'Ovaj revir još nema sekcija: prvo napravi sekciju (Meni → Sekcije i pristup), pa dodaj lovca.'; return; }
     const btn = $('btn-ln-posalji');
     status.textContent = 'Šaljem…';
     btn.disabled = true;

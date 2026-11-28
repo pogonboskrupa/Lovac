@@ -892,3 +892,6 @@ PGHOST=... PGUSER=... PGDATABASE=... bash scripts/sql-test.sh   # migracije 2x (
 
 **Novi lovac: revir → sekcija → grupa (v2.0.0, bez migracije)**
 - Ekran Novi lovac (`novi-lovac-ui.js`): redoslijed izbora je `#ln-revir` (samo reviri u kojima smijem praviti naloge) → `#ln-sekcija` (sekcije tog revira) → `#ln-grupa-izbor` (bez grupe / postojeća grupa sekcije / "Nova grupa" = lovac postaje grupovođa kroz `assignRole('grupovodja_grupe')`). Grupe se preuzimaju u pozadini (`downloadSekcije({ grupe: true })`), izbor grupe se skriva za predlog (nalog nije odobren) i kad se otvara iz Struktura LD Grmeč sa unaprijed zadanom grupom. Pravilo šeme brojeva: poslije v1.9.9 dolazi v2.0.0.
+
+**Revir bez sekcija vidljiv i u Novi lovac i tabu Sekcije (v2.0.1, bez migracije)**
+- Uzrok "nema Jezerski": liste revira su se gradile iz sekcija (revir bez sekcije ispadne). Novi lovac: administrator vidi SVE aktivne revire; revir bez sekcije kaže "— revir još nema sekcija —" i slanje daje poruku (nalog traži sekciju, `kreiraj_korisnika`). Tab Sekcije (admin): `groupSectionsByRevir(..., { includeEmpty })` pokazuje "Revir X — još nema sekcija". Ekran registracije i dalje zavisi od migracije 054 (anon `javne_sekcije`): bez nje se revir bez sekcije NE vidi pri registraciji. Pravilo: lista revira dolazi iz `reviri`, nikad izvedena iz sekcija.
