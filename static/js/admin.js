@@ -268,15 +268,15 @@ export function initAdmin() {
     }
     // Sekcije iz keša (ko je gdje i ko je šta); u pozadini se osvježe sa servera, bez keša se redovi jednostavno ne prikazuju.
     try { sekData = { ...sekData, ...((await idbGet('spiskovi', 'sekcije'))?.rows || {}) }; } catch { /* keš nije obavezan */ }
-    // Zahtjevi za ulogu grupovođe (migracija 055); bez tabele ili veze ostaje prazno.
-    try {
-      const { data: gvz, error: gvErr } = await sb().from('zahtjevi_grupovodje').select('*');
-      sekData = { ...sekData, gvZahtjevi: gvErr ? [] : (gvz || []) };
-    } catch { sekData = { ...sekData, gvZahtjevi: [] }; }
     saveSoft(CEKA_KEY, usersOverview(users).ceka + usersOverview(users).probni);
     saveSoft('lovac.korisnici.sazetak', usersOverview(users)); // prikazuje ga tab Struktura LD Grmeč
     document.dispatchEvent(new CustomEvent('korisnici:promjena'));
     draw();
+    // Zahtjevi za ulogu grupovođe (migracija 055) u pozadini: spisak se ne čeka na njih; bez tabele ili veze ostaje prazno.
+    sb().from('zahtjevi_grupovodje').select('*').then(({ data: gvz, error: gvErr }) => {
+      sekData = { ...sekData, gvZahtjevi: gvErr ? [] : (gvz || []) };
+      draw();
+    }).catch(() => { /* ostaje kako je */ });
     if (refresh) downloadSekcije({ grupe: true }).then((d) => { sekData = { ...sekData, ...d }; draw(); }).catch(() => { /* ostaje keš */ });
   };
 
