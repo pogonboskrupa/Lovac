@@ -3,9 +3,12 @@
 
 export const WISH_KEY = 'lovac.grupovodja.zahtjev';
 
-export function parseWish(raw) {
+// Želja nosi i vlasnika: telefon može biti zajednički, pa je tuđa želja ne smije poslati kao zahtjev novog naloga.
+export function parseWish(raw, userId = null) {
   const id = raw && typeof raw === 'object' ? String(raw.sekcijaId || '') : '';
-  return id ? { sekcijaId: id } : null;
+  if (!id) return null;
+  if (userId && raw.korisnikId && raw.korisnikId !== userId) return null;
+  return { sekcijaId: id, korisnikId: raw.korisnikId || null };
 }
 
 // Šta znači greška servera pri slanju zahtjeva: gotovo (već postoji), odbijeno (nema prava — ne ponavlja se),

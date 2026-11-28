@@ -1,5 +1,5 @@
 // Slanje zahtjeva za ulogu grupovođe poslije registracije (offline-first: želja čeka lokalno dok ne stigne).
-import { getClient } from './auth.js';
+import { getClient, cachedProfile } from './auth.js';
 import { loadJSON, saveSoft } from './storage.js';
 import { connectionQuality } from './net.js';
 import { WISH_KEY, parseWish, classifyError } from './grupovodja-zahtjev.js';
@@ -7,11 +7,11 @@ import { WISH_KEY, parseWish, classifyError } from './grupovodja-zahtjev.js';
 let busy = false;
 
 export function rememberGroupLeaderWish(sekcijaId) {
-  saveSoft(WISH_KEY, sekcijaId ? { sekcijaId: String(sekcijaId) } : null);
+  saveSoft(WISH_KEY, sekcijaId ? { sekcijaId: String(sekcijaId), korisnikId: cachedProfile()?.id || null } : null);
 }
 
 export async function flushGroupLeaderWish() {
-  const wish = parseWish(loadJSON(WISH_KEY, null));
+  const wish = parseWish(loadJSON(WISH_KEY, null), cachedProfile()?.id);
   if (!wish || busy || connectionQuality() === 'nema' || !getClient()) return false;
   busy = true;
   try {
@@ -28,5 +28,5 @@ export async function flushGroupLeaderWish() {
 
 export function initGroupLeaderWish() {
   setTimeout(() => { flushGroupLeaderWish(); }, 12000);
-  setInterval(() => { if (parseWish(loadJSON(WISH_KEY, null))) flushGroupLeaderWish(); }, 120000);
+  setInterval(() => { if (parseWish(loadJSON(WISH_KEY, null), cachedProfile()?.id)) flushGroupLeaderWish(); }, 120000);
 }

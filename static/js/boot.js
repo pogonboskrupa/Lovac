@@ -304,6 +304,7 @@ function wireAuthForms() {
     const slow = setTimeout(() => { status.textContent = 'Server sporo odgovara, čekam… (do 30 s)'; }, 6000);
     try {
       const data = readForm(form);
+      if (action === 'registracija' && data.grupovodja && !data.sekcija) throw new Error('Za registraciju kao grupovođa izaberi revir i sekciju.');
       const profile = action === 'registracija' ? await register(data) : await login(data);
       // Grupovođa se može sam registrovati: zahtjev ide vodstvu na odobrenje (želja čeka lokalno dok ne stigne).
       if (action === 'registracija' && data.grupovodja && data.sekcija) { rememberGroupLeaderWish(data.sekcija); flushGroupLeaderWish(); }

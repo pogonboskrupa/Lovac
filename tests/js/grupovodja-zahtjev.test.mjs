@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { parseWish, classifyError, requestLine, requestFor } from '../../static/js/grupovodja-zahtjev.js';
 
 test('želja za grupovođu: samo sa sekcijom', () => {
-  assert.deepEqual(parseWish({ sekcijaId: 's1' }), { sekcijaId: 's1' });
+  assert.deepEqual(parseWish({ sekcijaId: 's1' }), { sekcijaId: 's1', korisnikId: null });
+  assert.equal(parseWish({ sekcijaId: 's1', korisnikId: 'a' }, 'b'), null); // tuđa želja na zajedničkom telefonu
+  assert.equal(parseWish({ sekcijaId: 's1', korisnikId: 'a' }, 'a').sekcijaId, 's1');
   for (const x of [null, {}, { sekcijaId: '' }, 'x']) assert.equal(parseWish(x), null);
 });
 

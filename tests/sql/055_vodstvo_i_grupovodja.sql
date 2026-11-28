@@ -12,7 +12,8 @@ insert into public.sekcije (id, revir_id, naziv, grupovodja_id) values
   ('55000000-0000-4000-8000-0000000000a2', (select id from public.reviri where naziv = 'Otoka'), 'S55b', '00000000-0000-0000-0000-0000000055a2');
 insert into public.sekcija_clanovi (sekcija_id, korisnik_id, status) values
   ('55000000-0000-4000-8000-0000000000a1', '00000000-0000-0000-0000-0000000055c1', 'odobren'),
-  ('55000000-0000-4000-8000-0000000000a2', '00000000-0000-0000-0000-0000000055c2', 'odobren');
+  ('55000000-0000-4000-8000-0000000000a2', '00000000-0000-0000-0000-0000000055c2', 'odobren'),
+  ('55000000-0000-4000-8000-0000000000a1', '00000000-0000-0000-0000-0000000055b1', 'ceka'); -- registracija već napravila zahtjev (put on conflict)
 insert into public.lovovi (id, naziv, revir_id, sekcija_id, status, organizator_id, datum) values
   ('55000000-0000-4000-8000-0000000000b1', 'Lov55', (select id from public.reviri where naziv = 'Krupa'), '55000000-0000-4000-8000-0000000000a1', 'u_toku', '00000000-0000-0000-0000-0000000055a1', current_date);
 
