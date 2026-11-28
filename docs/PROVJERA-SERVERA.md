@@ -1,3 +1,19 @@
+# Provjera servera — 28. 11. 2026 (v2.0.1)
+
+Javnim (anon) ključem, samo čitanje (`limit=0`, funkcije sa nepostojećim id-em; 42501 = postoji, 42703/PGRST202 = nema).
+
+| Migracija | Stanje |
+|---|---|
+| 040–046, 049, 051, 052 | **postoje** (tabele/funkcije/kolone odgovaraju sa 42501) |
+| 047 `ulov_prijave.grupa_id` | **NIJE pokrenuta** (42703) |
+| 048 `moze_vidjeti_clanove` | **NIJE pokrenuta** (PGRST202) |
+| 050 `moze_nadzirati_lov` (stara verzija, bez 055) | postoji |
+| 053 `sekcija_lokacije.grupa_id`, `vodstvo_sekcije` | postoje |
+| 054 `javne_sekcije` | pokrenuta: vraća Jezerski bez sekcije |
+| 055 `zahtjevi_grupovodje`, `odobri_grupovodju`, `vodstvo_svih_lovova` | postoje |
+
+Za pokretanje preostalog: `docs/sql/pokreni-045-055.sql` (045–055 jednim pokretanjem, idempotentno; provjereno dvaput na čistoj bazi).
+
 # Provjera servera i rada bez interneta — 24. 11. 2026. (v1.1.7)
 
 Provjera je urađena sa javnim (anon) ključem iz aplikacije. Ništa nije čitano iz podataka lovaca i ništa nije mijenjano:
