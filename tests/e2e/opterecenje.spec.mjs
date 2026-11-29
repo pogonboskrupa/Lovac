@@ -42,7 +42,7 @@ for (const recv of [true, false]) {
 test('opterećenje u mirovanju (nema lova u toku): mali broj zahtjeva', async ({ page }) => {
   test.setTimeout(180000);
   const { r } = await measure(page, makeWorld({ uToku: false, historija: 30, poruka: 400 }), { rpc: true, recv: true, naziv: 'mirovanje' });
-  expect(r.zahtjevaMin).toBeLessThan(15);
+  expect(r.zahtjevaMin).toBeLessThan(16); // 15 + spisak snijeg_granica (jedan zahtjev pri pokretanju)
   expect(r.kbMin).toBeLessThan(25);
 });
 
