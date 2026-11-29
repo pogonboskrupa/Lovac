@@ -564,3 +564,15 @@ test('pregled grupa u tabu sekcije: lovovođa vidi koliko lovaca i lovova ima sv
   await expect(pregled.filter({ hasText: 'Luka Pogonič' })).toContainText('prisutnih 1 od 2');
   await expect(pregled.filter({ hasText: 'Vanja' })).toContainText('još nema održanog lova');
 });
+
+test('Moja grupa: grupovođa vidi SVE lovce svoje grupe, ne samo sebe (kompaktan prikaz)', async ({ page }) => {
+  const server = grupaServer();
+  const ostali = [6, 7, 8].map((n) => ({ id: ID(n), ime: `Lovac${n}`, prezime: 'Grupe', odobren: true, is_admin: false }));
+  server.db.korisnici.push(...ostali);
+  for (const k of ostali) server.db.sekcija_clanovi.push({ sekcija_id: ID(200), korisnik_id: k.id, status: 'odobren', grupa_id: G1 });
+  await setup(page, server, LOVAC2);
+  await openGrupa(page);
+  await expect(page.locator('#gr-clanovi [data-uid]')).toHaveCount(5);
+  await expect(page.locator('#gr-broj')).toHaveText('(5)');
+  if (process.env.SNIMCI_DIR) await page.screenshot({ path: `${process.env.SNIMCI_DIR}/moja-grupa-gv.png`, fullPage: false });
+});

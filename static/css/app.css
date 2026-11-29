@@ -2011,3 +2011,40 @@ button:is(
 }
 button:is([id*="-zatvori"], [data-akcija="obrisi"], [data-akcija^="ukloni"], [data-akcija="skini"]):not(#btn-slika-velika-zatvori) .ic { color: #ffffff !important; }
 button:is([id*="-zatvori"], [data-akcija="obrisi"], [data-akcija^="ukloni"], [data-akcija="skini"]):not(#btn-slika-velika-zatvori):active { background: var(--crveno-tamno) !important; }
+
+/* Moja grupa — kompaktniji prikaz (v2.0.3): manji hero (logo, uloga i podnaslov u jednom bloku, statistika u jednom tankom redu),
+   manje razmaka između kartica; dodirne mete ostaju ≥ 44 px. */
+#grupa-ekran .postavke-glava h2 { font-size: 1.15rem; }
+#grupa-ekran .postavke-glava .dugme { min-height: 44px; padding: 0 14px; font-size: 14px; }
+#grupa-ekran .sk-hero { margin: 4px 0 8px; padding: 10px 12px; display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 6px; align-items: center; }
+#grupa-ekran .sk-hero-glava { display: contents; }
+#grupa-ekran .sk-hero .sek-logo.velik { width: 48px; height: 48px; border-radius: 12px; grid-row: 1 / span 2; }
+#grupa-ekran .sk-uloga { justify-self: start; align-self: end; padding: 1px 10px; font-size: 12px; }
+#grupa-ekran .sk-podnaslov { margin: 0; font-size: 13px; line-height: 1.3; align-self: start; }
+#grupa-ekran .sk-lica { grid-column: 1 / -1; margin: 0; }
+#grupa-ekran .sk-lica:empty { display: none; }
+#grupa-ekran .sk-statovi-hero { grid-column: 1 / -1; margin: 2px 0 0; gap: 6px; }
+#grupa-ekran .sk-statovi-hero > div { flex-direction: row; justify-content: center; align-items: baseline; gap: 5px; padding: 5px 6px; }
+#grupa-ekran .sk-statovi-hero b { font-size: 18px; }
+#grupa-ekran .sk-statovi-hero span { font-size: 11px; }
+#grupa-ekran .sk-nav { padding: 4px 0; margin-bottom: 6px; gap: 6px; }
+#grupa-ekran .sk-nav button { padding: 0 12px; font-size: 14px; }
+#grupa-ekran .sk-kartica { margin: 0 0 10px; padding: 2px 12px 12px; }
+#grupa-ekran .sk-kartica > h3 { margin: 10px 0 6px; font-size: 1.05rem; }
+#grupa-ekran .sk-kartica p { margin: 6px 0; }
+#grupa-ekran .sk-kartica .sitno { font-size: 12.5px; }
+#grupa-ekran .sk-lov .sk-statovi { margin: 6px 0 2px; }
+#grupa-ekran .sk-lov .sk-statovi > div { padding: 5px 4px; }
+#grupa-ekran .sk-lov .sk-statovi b { font-size: 19px; }
+#grupa-ekran .clan-red { padding: 8px 10px; }
+#grupa-ekran .sk-lice { width: 34px; height: 34px; font-size: 12px; margin-left: -8px; }
+
+/* Moja grupa: kompaktniji prikaz (v2.0.3) */
+#grupa-ekran .postavke-glava { margin: 0; padding-top: 4px; padding-bottom: 4px; min-height: 0; }
+#grupa-ekran #gr-status:empty { display: none; }
+#grupa-ekran #gr-lov { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#grupa-ekran #gr-lov > .sk-lov-glava, #grupa-ekran #gr-lov > p, #grupa-ekran #gr-lov > .sk-statovi,
+#grupa-ekran #gr-lov > details, #grupa-ekran #gr-lov > .odaziv-dugmad { flex: 1 1 100%; margin: 0; }
+#grupa-ekran #gr-lov > button.dugme { flex: 1 1 calc(50% - 6px); min-height: 44px; padding: 6px 10px; margin: 0; }
+#grupa-ekran .sk-lov-glava b { font-size: 1.05rem; }
+#grupa-ekran .sk-lica { gap: 0; margin: 2px 0; }
