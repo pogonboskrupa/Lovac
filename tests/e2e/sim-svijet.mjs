@@ -128,9 +128,9 @@ export async function startSim(page, world, { rpc = true, recv = true } = {}) {
     if (!recv && RECV_TABLES.has(table) && (sel.includes('primljeno') || [...url.searchParams].some(([k, v]) => k === 'primljeno' || v.startsWith('primljeno')))) {
       return json(route, 400, { code: '42703', message: 'column primljeno does not exist' }, key);
     }
-    const rows = db[table] || (db[table] = []);
+    let rows = db[table] || (db[table] = []);
     if (req.method() === 'GET' || req.method() === 'HEAD') {
-      if (table === 'lov_pozicije') sim.moveOthers();
+      if (table === 'lov_pozicije') { sim.moveOthers(); rows = db.lov_pozicije; } // moveOthers pravi novi niz
       const out = project(page1000(sortBy(rows.filter((r) => match(r, url.searchParams)), url.searchParams.get('order')), url), sel);
       return json(route, 200, recv || !RECV_TABLES.has(table) ? out : out.map(({ primljeno, ...r }) => r), key);
     }

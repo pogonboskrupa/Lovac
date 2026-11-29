@@ -68,6 +68,7 @@ export function initLovNadzor() {
     screen.hidden = true;
     document.dispatchEvent(new CustomEvent('nadzor:prikazi', { detail: { lovId: b.closest('[data-id]').dataset.id, naziv: b.dataset.naziv } }));
   });
+  $('btn-lnz-svi').addEventListener('click', () => { screen.hidden = true; document.dispatchEvent(new Event('lovnidan:prikazi')); });
   $('btn-lnz-zatvori').addEventListener('click', () => { screen.hidden = true; });
   registerBackHandler(() => { if (screen.hidden) return false; screen.hidden = true; return true; });
   for (const ev of ['lovovi:preuzeti', 'lovovi:promjena', 'sekcije:promjena']) document.addEventListener(ev, update);

@@ -2048,3 +2048,30 @@ button:is([id*="-zatvori"], [data-akcija="obrisi"], [data-akcija^="ukloni"], [da
 #grupa-ekran #gr-lov > button.dugme { flex: 1 1 calc(50% - 6px); min-height: 44px; padding: 6px 10px; margin: 0; }
 #grupa-ekran .sk-lov-glava b { font-size: 1.05rem; }
 #grupa-ekran .sk-lica { gap: 0; margin: 2px 0; }
+
+/* Lovni dan (vodstvo): karta svih sekcija. Telefon: ploča iznad navigacije; računar (>= 900 px): bočna ploča lijevo. */
+.lovni-dan { position: fixed; left: 8px; right: 8px; bottom: calc(var(--nav-h) + 6px); z-index: 1200; max-height: 42dvh; display: flex; flex-direction: column;
+  background: var(--povrsina); color: var(--tekst); border: 1.5px solid var(--okvir); border-radius: 16px 16px 12px 12px; box-shadow: 0 -4px 18px rgba(0,0,0,.35); padding: 8px 12px 10px; }
+.lovni-dan[hidden] { display: none; }
+.lvd-glava { display: flex; align-items: center; gap: 8px; }
+.lvd-glava h2 { margin: 0; font-size: 1.1rem; flex: 1; }
+.lvd-brojke { margin: 4px 0; }
+.lvd-brojke > div { padding: 4px 6px; }
+.lvd-brojke b { font-size: 1.1rem; }
+.lovni-dan #lvd-stanje { margin: 0 0 4px; }
+#lvd-stanje[data-stanje="staro"] { color: var(--crveno); font-weight: 600; }
+.lvd-tijelo { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.lovni-dan.sklopljen .lvd-tijelo, .lovni-dan.sklopljen .lvd-brojke { display: none; }
+.lvd-lista { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lvd-red { display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--okvir); border-radius: 12px; padding: 2px 8px 2px 2px; }
+.lvd-red.skriveno { opacity: .55; }
+.lvd-prikaz { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 56px; min-height: 44px; cursor: pointer; }
+.lvd-prikaz input { width: 20px; height: 20px; }
+.lvd-boja { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.5); flex: none; }
+.lvd-zum { flex: 1; min-height: 44px; text-align: left; background: none; border: 0; color: inherit; font: inherit; display: flex; flex-direction: column; gap: 1px; padding: 4px 0; }
+.lvd-tacka { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+.lvd-oznaka span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; background: rgba(255,255,255,.92); color: #111; border: 2px solid; border-radius: 10px; padding: 1px 7px; font-size: 12px; font-weight: 700; pointer-events: none; }
+@media (min-width: 900px) {
+  .lovni-dan { left: 12px; right: auto; top: calc(var(--gore-2) - 40px); bottom: calc(var(--nav-h) + 12px); width: 340px; max-height: none; border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,.35); }
+  .lvd-sklopi { display: none; }
+}

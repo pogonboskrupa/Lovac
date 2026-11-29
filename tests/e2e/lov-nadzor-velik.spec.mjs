@@ -79,5 +79,54 @@ test(`vodstvo: ${SEKCIJA} sekcija × ${GRUPA} grupa, lov u toku u svakoj — tab
   await sim.run(10000);
   const markera = await page.locator('.uc-marker, .uc-grupa').count();
   expect(markera).toBeGreaterThan(0);
-  expect(markera).toBeLessThanOrEqual(10);
+  expect(markera).toBeLessThan(30); // lovci jednog lova (grupisani markeri se broje dvaput), ne svih ~870
+});
+
+test('lovni dan: sve sekcije na jednoj karti, svaka svojom bojom (telefon i računar)', async ({ page }) => {
+  test.setTimeout(300000);
+  const world = bigWorld();
+  const sim = await startSim(page, world, { rpc: true, recv: true });
+  await sim.run(60000);
+  await expect(page.locator('#btn-lov-nadzor')).toBeVisible({ timeout: 60000 });
+  await page.locator('#btn-lov-nadzor').click();
+  await page.locator('#btn-lnz-svi').click();
+  await expect(page.locator('#lovni-dan')).toBeVisible();
+  await sim.run(10000);
+  await expect(page.locator('#lvd-lista .lvd-red')).toHaveCount(SEKCIJA);
+  await expect(page.locator('#lvd-sekcija')).toHaveText(String(SEKCIJA));
+  const boje = await page.locator('#lvd-lista .lvd-boja').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
+  expect(new Set(boje).size).toBe(SEKCIJA);
+  const tacke = await page.locator('path.lvd-tacka-karta').count();
+  expect(tacke).toBeGreaterThan(300);
+  expect(Number(await page.locator('#lvd-lovaca').textContent())).toBeGreaterThan(300);
+  // boje na karti odgovaraju spisku
+  const naKarti = await page.locator('path.lvd-tacka-karta').evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('fill')))]);
+  expect(naKarti.length).toBe(SEKCIJA);
+  // sakrivanje jedne sekcije
+  const prije = tacke;
+  await page.locator('#lvd-lista .lvd-red').first().locator('input').uncheck();
+  expect(await page.locator('path.lvd-tacka-karta').count()).toBeLessThan(prije);
+  await page.locator('#btn-lvd-sve').click();
+  expect(await page.locator('path.lvd-tacka-karta').count()).toBe(prije);
+  // zum na sekciju
+  await page.locator('#lvd-lista .lvd-zum').nth(2).click();
+  // promet: pozicije svih lovova u 2 zahtjeva po krugu
+  sim.reset();
+  await sim.run(120000);
+  const rep = sim.report(2);
+  console.log(`lovni dan: ${rep.zahtjevaMin.toFixed(1)} zahtjeva/min, ${rep.kbMin.toFixed(0)} KB/min`, rep.po.slice(0, 3));
+  // ~870 lovaca na karti istovremeno (iznad stvarnog maksimuma od ~400): pozicije svih lovova svakih 30 s
+  expect(rep.zahtjevaMin).toBeLessThan(30);
+  expect(rep.kbMin).toBeLessThan(450);
+  if (process.env.SNIMCI_DIR) {
+    await page.locator('#btn-lvd-sve').click();
+    await page.screenshot({ path: `${process.env.SNIMCI_DIR}/lovni-dan-telefon.png` });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForTimeout(500);
+    await page.locator('#btn-lvd-sve').click();
+    await page.screenshot({ path: `${process.env.SNIMCI_DIR}/lovni-dan-racunar.png` });
+  }
+  await page.locator('#btn-lvd-zatvori').click();
+  await expect(page.locator('#lovni-dan')).toBeHidden();
+  expect(await page.locator('path.lvd-tacka-karta').count()).toBe(0);
 });
