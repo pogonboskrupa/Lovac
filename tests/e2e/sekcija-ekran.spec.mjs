@@ -377,19 +377,16 @@ test('lov po grupi: grupovođa pravi lov SVOJE grupe (lovci grupe, bez ostalih),
   expect(server.db.lovovi[0].grupa_id).toBe(ID(700));
 });
 
-for (const [dozvola, opcija] of [[false, 1], [true, 2]]) {
-  test(`lov po grupi: lovovođa sekcije ${dozvola ? 'uz' : 'bez'} dopuštenja grupovođe ima ${opcija} ${opcija === 1 ? 'metu (cijela sekcija)' : 'mete (sekcija i grupa)'}`, async ({ page }) => {
-    const server = makeServer();
-    server.db.lovovi = [];
-    server.db.grupe = [{ id: ID(700), sekcija_id: ID(200), grupovodja_id: LOVAC.id, dozvola_visih: dozvola }];
-    await setup(page, server, GV);
-    await openTab(page);
-    await page.locator('#sk-lov [data-akcija="lov-novi"]').click();
-    await expect(page.locator('#forma-sk-lov')).toBeVisible();
-    if (opcija === 1) await expect(page.locator('#slf-grupa-blok')).toBeHidden();
-    else await expect(page.locator('#slf-grupa-izbor option')).toHaveCount(2);
-  });
-}
+test('lov po grupi: lovovođa sekcije ima grupu i cijelu sekciju kao mete, bez dopuštenja grupovođe', async ({ page }) => {
+  const server = makeServer();
+  server.db.lovovi = [];
+  server.db.grupe = [{ id: ID(700), sekcija_id: ID(200), grupovodja_id: LOVAC.id, dozvola_visih: false }];
+  await setup(page, server, GV);
+  await openTab(page);
+  await page.locator('#sk-lov [data-akcija="lov-novi"]').click();
+  await expect(page.locator('#forma-sk-lov')).toBeVisible();
+  await expect(page.locator('#slf-grupa-izbor option')).toHaveCount(2);
+});
 
 test('izbor grupe poslije registracije: čekalac sa sekcijom dobije dijalog, izbor ide kao želja i ne pita ponovo', async ({ page }) => {
   const server = makeServer();

@@ -903,3 +903,7 @@ PGHOST=... PGUSER=... PGDATABASE=... bash scripts/sql-test.sh   # migracije 2x (
 
 **Moja grupa — kompaktniji prikaz (v2.0.3, bez migracije)**
 - Odluka vlasnika: ekran Moja grupa je gušći. CSS blokovi na kraju `app.css` (vezani za `#grupa-ekran`): manji naslov i zaglavlje, hero kao mreža (logo 48 px lijevo, značka i podnaslov desno), brojke hero-a u redu (broj i naziv), manje kartice i razmaci, dugmad lova (min 44 px) u dvije kolone, prazan `#gr-status` sakriven. Id-evi i `data-` atributi se nisu mijenjali. E2e test "grupovođa vidi SVE lovce svoje grupe" pravi snimak sa `SNIMCI_DIR`.
+
+**Lov grupe: viši u lancu bez dopuštenja (migracija 056, v2.0.4)**
+- Odluka vlasnika: lov se UVIJEK odvija na nivou grupe. Pravi ga grupovođa za svoju grupu; ako taj dan ne može doći ili iz administrativnih razloga, lovovođa sekcije (grupe svoje sekcije), lovovođa revira (sve sekcije revira), a lovovođa društva, predsjednik i admin (sve) prave lov za grupu BEZ dopuštenja grupovođe. Prethodno dopuštenje (`grupe.dozvola_visih`, RPC `dozvoli_visim`) se više ne traži: kolona i funkcija ostaju (nema brisanja), ali dugme i tekst su uklonjeni iz kartice Grupe.
+- Server: `moze_praviti_lov` redefinisana u 056 (zavisi od 045); predsjednik (`drustvo_uloge`) je sada u njoj. Klijent: `lov-traje.js leadsRevir` uključuje predsjednika, `huntTargets`/`canManageHunt` ne gledaju dopuštenje. Test `tests/sql/056_lov_grupe_visi.sql`; test 045 prilagođen. Treba ručno pokrenuti migraciju 056.

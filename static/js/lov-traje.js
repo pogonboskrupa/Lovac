@@ -3,18 +3,19 @@
 import { myStatus } from './sekcije.js';
 import { freshnessOf } from './istrazivac-pregled.js';
 
-// Lovovođa revira (svog revira) i lovovođa društva (svakog) organizuju lov u cijelom reviru (migracija 045).
+// Lovovođa revira (svog revira), lovovođa društva i predsjednik (svakog) organizuju lov u cijelom reviru (migracije 045, 056).
 export function leadsRevir(ctx = {}, me = null, revirId) {
   if (!me?.id) return false;
-  return (ctx.drustvoUloge || []).some((u) => u.korisnik_id === me.id && u.uloga === 'lovovodja_drustva')
+  return (ctx.drustvoUloge || []).some((u) => u.korisnik_id === me.id && ['lovovodja_drustva', 'predsjednik'].includes(u.uloga))
     || (ctx.revirVodje || []).some((v) => v.korisnik_id === me.id && v.revir_id === revirId);
 }
 
 const sectionRank = (s, ctx, me) => myStatus(s, ctx.clanovi || [], me.id, Boolean(me.is_admin), ctx.lovocuvari || []);
 const ledGroups = (s, ctx, me) => (ctx.grupe || []).filter((g) => g.sekcija_id === s.id && g.grupovodja_id === me.id);
 
-// Za šta u sekciji smijem praviti lov: cijela sekcija (lovovođa sekcije, revira, društva, admin) i/ili grupe:
-// svoja (grupovođa), a tuđa samo uz dopuštenje grupovođe (lovovođa revira uvijek). Server to isto provjerava (RLS).
+// Za šta u sekciji smijem praviti lov: lov je na nivou GRUPE. Grupovođa pravi za svoju grupu; lovovođa sekcije (svoje grupe),
+// lovovođa revira (cijeli revir), lovovođa društva, predsjednik i admin za svaku grupu, BEZ dopuštenja grupovođe (migracija 056:
+// grupovođa taj dan ne može doći ili administrativni razlozi). Cijela sekcija je izuzetak. Server to isto provjerava (RLS).
 export function huntTargets(s, ctx = {}, me = null, nameOf = (id) => id) {
   if (!me?.id || !s) return [];
   const st = sectionRank(s, ctx, me);
@@ -23,7 +24,7 @@ export function huntTargets(s, ctx = {}, me = null, nameOf = (id) => id) {
   // Lov se pravi na nivou GRUPE (odluka vlasnika), pa su grupe prve (zadani izbor); cijela sekcija je izuzetak na kraju.
   const out = [];
   for (const g of (ctx.grupe || []).filter((x) => x.sekcija_id === s.id)) {
-    if (g.grupovodja_id === me.id || lead || (wide && g.dozvola_visih)) out.push({ grupaId: g.id, tekst: `Grupa — grupovođa ${nameOf(g.grupovodja_id)}` });
+    if (g.grupovodja_id === me.id || lead || wide) out.push({ grupaId: g.id, tekst: `Grupa — grupovođa ${nameOf(g.grupovodja_id)}` });
   }
   if (wide) out.push({ grupaId: null, tekst: 'Cijela sekcija' });
   return out;
@@ -51,16 +52,16 @@ export function todayPlannedHunt(lovovi = [], myId, today) {
     .sort((a, b) => String(b.lov.created_at || b.lov.promijenjeno || '').localeCompare(String(a.lov.created_at || a.lov.promijenjeno || '')))[0] || null;
 }
 
-// Upravlja lovom: organizator lova i oni koje server pušta (`moze_praviti_lov`). Lov grupe: grupovođa, lovovođa revira,
-// a lovovođa sekcije/društva i admin samo uz dopuštenje grupovođe; lov cijele sekcije: i administrator.
+// Upravlja lovom: organizator lova i oni koje server pušta (`moze_praviti_lov`). Lov grupe: grupovođa, lovovođa sekcije,
+// lovovođa revira/društva, predsjednik i admin (bez dopuštenja grupovođe); lov cijele sekcije: isto, osim grupovođe.
 export function canManageHunt(rec, ctx = {}, me = null) {
   if (!rec?.lov || !me?.id) return false;
   const lov = rec.lov;
   if (lov.grupa_id) {
     const g = (ctx.grupe || []).find((x) => x.id === lov.grupa_id);
-    if (g?.grupovodja_id === me.id || leadsRevir(ctx, me, lov.revir_id)) return true;
+    if (g?.grupovodja_id === me.id || me.is_admin || leadsRevir(ctx, me, lov.revir_id)) return true;
     const s = (ctx.sekcije || []).find((x) => x.id === lov.sekcija_id);
-    return Boolean(g?.dozvola_visih && s && (me.is_admin || sectionRank(s, ctx, me) === 'grupovodja'));
+    return Boolean(s && sectionRank(s, ctx, me) === 'grupovodja');
   }
   if (me.is_admin || lov.organizator_id === me.id || leadsRevir(ctx, me, lov.revir_id)) return true;
   const s = (ctx.sekcije || []).find((x) => x.id === lov.sekcija_id);

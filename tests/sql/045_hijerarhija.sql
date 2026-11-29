@@ -161,11 +161,9 @@ begin
   perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000045d1', true);
   set local role authenticated;
   insert into public.lovovi (id, revir_id, sekcija_id, naziv, datum, organizator_id) values ('88888888-0000-4000-8000-000000000452', krupa, sek, 'Lov sekcije', current_date, '00000000-0000-0000-0000-0000000045d1');
-  assert not public.moze_organizovati('88888888-0000-4000-8000-000000000451'), 'lovovođa sekcije bez dopuštenja ne vodi lov grupe';
-  begin
-    insert into public.lovovi (revir_id, sekcija_id, grupa_id, naziv, datum, organizator_id) values (krupa, sek, g, 'Tuđa grupa', current_date, '00000000-0000-0000-0000-0000000045d1');
-    raise exception 'FAIL: lov grupe bez dopuštenja';
-  exception when insufficient_privilege then null; end;
+  -- od migracije 056 viši organizuje lov grupe bez dopuštenja grupovođe (dopuštenje se više ne traži)
+  assert public.moze_organizovati('88888888-0000-4000-8000-000000000451'), 'lovovođa sekcije vodi lov grupe i bez dopuštenja (056)';
+  insert into public.lovovi (revir_id, sekcija_id, grupa_id, naziv, datum, organizator_id) values (krupa, sek, g, 'Tuđa grupa', current_date, '00000000-0000-0000-0000-0000000045d1');
   begin
     perform public.dozvoli_visim(g, true);
     raise exception 'FAIL: viši sam sebi daje dopuštenje';

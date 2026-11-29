@@ -130,8 +130,7 @@ export function groupsHtml(m) {
         <div><b>Grupa — grupovođa ${escapeHtml(g.grupovodja)}</b><span class="sitno">${g.clanovi.length} lovaca</span></div>
       </div>
       ${brojke}
-      ${g.grupovodja_id === myId ? `<button type="button" class="dugme sk-dozvola" data-akcija="grupa-dozvola" data-grupa="${escapeHtml(g.id)}" data-nova="${g.dozvola ? 'false' : 'true'}" aria-pressed="${g.dozvola}">Lovovođa sekcije i viši smiju organizovati lov za moju grupu: ${g.dozvola ? 'DA' : 'NE'}</button>`
-        : `<p class="sitno">Lov za grupu organizuje grupovođa; lovovođa sekcije i viši samo uz njegovo dopuštenje (${g.dozvola ? 'dato' : 'nije dato'}).</p>`}
+      <p class="sitno">Lov za grupu pravi grupovođa; ako taj dan ne može, lovovođa sekcije ili revira (i administrator) ga prave umjesto njega.</p>
       <ul class="sk-grupa-clanovi">${g.clanovi.map((c) => `<li data-uid="${escapeHtml(c.id)}"><span>${escapeHtml(c.ime)}${c.id === g.grupovodja_id ? ' <span class="sitno">(grupovođa)</span>' : ''}</span>${manage || g.grupovodja_id === myId ? `<button type="button" class="dugme" data-akcija="grupa-izbaci" data-uid="${escapeHtml(c.id)}">Izvadi iz grupe</button>` : ''}</li>`).join('') || '<li class="sitno">Nema lovaca u grupi.</li>'}</ul>
       ${manage ? gvPromjena(g) : ''}
       ${manage ? `<button type="button" class="dugme sk-grupa-ukloni" data-akcija="grupa-ukloni" data-grupa="${escapeHtml(g.id)}">Ukloni grupu</button>` : ''}

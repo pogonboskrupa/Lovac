@@ -16,10 +16,9 @@ const ids = (list) => list.map((t) => t.grupaId);
 
 test('lov po grupi: ko za šta smije praviti lov', () => {
   assert.deepEqual(ids(huntTargets(S, ctx(), me('gv'))), ['g1']); // grupovođa samo svoju grupu
-  assert.deepEqual(ids(huntTargets(S, ctx(), me('lvs'))), [null]); // lovovođa sekcije: cijela sekcija, grupa tek uz dopuštenje
-  const dozvola = ctx({ grupe: [{ id: 'g1', sekcija_id: 's1', grupovodja_id: 'gv', dozvola_visih: true }] });
-  assert.deepEqual(ids(huntTargets(S, dozvola, me('lvs'))), ['g1', null]); // grupa je zadani izbor, cijela sekcija zadnja
-  assert.deepEqual(ids(huntTargets(S, dozvola, me('adm', true))), ['g1', null]);
+  assert.deepEqual(ids(huntTargets(S, ctx(), me('lvs'))), ['g1', null]); // lovovođa sekcije: grupa je zadani izbor (bez dopuštenja), cijela sekcija zadnja
+  assert.deepEqual(ids(huntTargets(S, ctx(), me('adm', true))), ['g1', null]);
+  assert.deepEqual(ids(huntTargets(S, ctx({ drustvoUloge: [{ korisnik_id: 'pr', uloga: 'predsjednik' }] }), me('pr'))), ['g1', null]); // predsjednik sve
   assert.deepEqual(ids(huntTargets(S, ctx({ revirVodje: [{ korisnik_id: 'rv', revir_id: 'r1' }] }), me('rv'))), ['g1', null]); // lovovođa revira uvijek
   assert.deepEqual(huntTargets(S, ctx({ revirVodje: [{ korisnik_id: 'rv', revir_id: 'r2' }] }), me('rv')), []); // tuđi revir
   assert.deepEqual(huntTargets(S, ctx(), me('clan')), []);
@@ -31,10 +30,10 @@ test('lov po grupi: ko za šta smije praviti lov', () => {
 test('lov po grupi: ko upravlja tim lovom', () => {
   const lovGrupe = { lov: { id: 'l1', sekcija_id: 's1', revir_id: 'r1', grupa_id: 'g1', organizator_id: 'gv' } };
   assert.ok(canManageHunt(lovGrupe, ctx(), me('gv')));
-  assert.ok(!canManageHunt(lovGrupe, ctx(), me('lvs')), 'lovovođa sekcije bez dopuštenja');
-  assert.ok(!canManageHunt(lovGrupe, ctx(), me('adm', true)), 'ni admin bez dopuštenja');
-  const dozvola = ctx({ grupe: [{ id: 'g1', sekcija_id: 's1', grupovodja_id: 'gv', dozvola_visih: true }] });
-  assert.ok(canManageHunt(lovGrupe, dozvola, me('lvs')) && canManageHunt(lovGrupe, dozvola, me('adm', true)));
+  assert.ok(canManageHunt(lovGrupe, ctx(), me('lvs')), 'lovovođa sekcije vodi lov grupe i bez dopuštenja');
+  assert.ok(canManageHunt(lovGrupe, ctx(), me('adm', true)), 'admin vodi lov grupe');
+  assert.ok(canManageHunt(lovGrupe, ctx({ drustvoUloge: [{ korisnik_id: 'pr', uloga: 'predsjednik' }] }), me('pr')), 'predsjednik');
+  assert.ok(!canManageHunt(lovGrupe, ctx(), me('clan')), 'lovac ne vodi');
   assert.ok(canManageHunt(lovGrupe, ctx({ revirVodje: [{ korisnik_id: 'rv', revir_id: 'r1' }] }), me('rv')));
   const lovSekcije = { lov: { id: 'l2', sekcija_id: 's1', revir_id: 'r1', grupa_id: null, organizator_id: 'lvs' } };
   assert.ok(canManageHunt(lovSekcije, ctx(), me('lvs')) && canManageHunt(lovSekcije, ctx(), me('adm', true)));
