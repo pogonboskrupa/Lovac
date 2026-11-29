@@ -40,6 +40,7 @@ export function initPetakKopija() {
       if (!recs.length) { saveSoft(DONE_KEY, dayKey(now)); return; }
       const rowsByLov = new Map();
       let fetched = 0;
+      let nedostaje = 0;
       for (const rec of recs) {
         let cache = await idbGet('arhiva', `trag:${rec.lov.id}`).catch(() => null);
         if (!cache?.rows?.length && connectionQuality() !== 'nema' && getClient() && fetched < MAX_FETCH) {
@@ -48,8 +49,11 @@ export function initPetakKopija() {
           await waitFor(rec.lov.id);
           cache = await idbGet('arhiva', `trag:${rec.lov.id}`).catch(() => null);
         }
+        if (!cache?.rows?.length) nedostaje += 1;
         rowsByLov.set(rec.lov.id, cache?.rows || []);
       }
+      // Trag nekih lovova nije stigao (nema veze): kopija se odgađa do večeri, pa se snima ono što postoji
+      if (nedostaje && now.getHours() < 18) return;
       const localByLov = new Map(recs.map((r) => [r.lov.id, loadJSON(`${BUFFER_PREFIX}${r.lov.id}`, [])]));
       const ctx = await cachedSekcije();
       const backup = buildTrailBackup({ recs: recs.map((r) => ({ ...r, sekcija: r.sekcija || ctx.sekcije.find((s) => s.id === r.lov.sekcija_id) })), rowsByLov, localByLov, myId: cachedProfile().id, nameOf: memberName, now });

@@ -30,7 +30,8 @@ export function initTragRed() {
         chunk.map((p) => ({ lov_id: lovId, korisnik_id: me.id, t: new Date(p.t).toISOString(), lat: p.lat, lon: p.lon })),
         { onConflict: 'lov_id,korisnik_id,t', ignoreDuplicates: true });
       if (error) {
-        if (isTrailRejection(error)) { try { localStorage.removeItem(key); } catch { /* ništa */ } return poslano; }
+        // odbijen paket (npr. lov završen prije više od 5 dana): izbacuje se samo taj paket, ostale tačke se i dalje šalju
+        if (isTrailRejection(error)) { saveSoft(key, removeSentPoints(loadJSON(key, []), chunk)); continue; }
         throw error;
       }
       saveSoft(key, removeSentPoints(loadJSON(key, []), chunk));

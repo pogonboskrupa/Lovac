@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pruneExpired, pushPoint, TRAG_ROK_MS } from '../../static/js/lovtrag.js';
-import { BUFFER_PREFIX, lovIdOfKey, orphanKeys, planFlush, isTrailRejection } from '../../static/js/trag-red.js';
+import { BUFFER_PREFIX, lovIdOfKey, orphanKeys, planFlush, isTrailRejection, SEND_ROK_MS } from '../../static/js/trag-red.js';
 import { isBackupDay, shouldBackup, dayKey, huntsForBackup, buildTrailBackup, trailBackupFileName, TRAIL_BACKUP_FORMAT } from '../../static/js/petak-kopija.js';
 
 const day = 86400000;
@@ -28,6 +28,9 @@ test('bafer traga: ključevi svih lovova osim aktivnog (aktivni šalje uzivo-ui)
   assert.equal(p.tacaka, 450);
   assert.deepEqual(p.chunks.map((c) => c.length), [200, 200, 50]);
   assert.equal(planFlush(null, now).tacaka, 0);
+  // tačka tik ispod 5 dana se ne šalje: jedna starija tačka bi server odbio kao cijeli paket
+  assert.equal(planFlush([{ lat: 1, lon: 1, t: now - 5 * day + 1000 }, { lat: 1, lon: 1, t: now - 4 * day }], now).tacaka, 1);
+  assert.ok(SEND_ROK_MS < 5 * day);
   assert.ok(isTrailRejection({ code: '42501' }) && isTrailRejection({ message: 'new row violates row-level security policy' }));
   assert.ok(!isTrailRejection({ message: 'Failed to fetch' }) && !isTrailRejection(null));
 });
