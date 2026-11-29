@@ -8,6 +8,7 @@ const R = { krupa: ID(100) };
 const G1 = ID(700);
 const LOV = ID(900);
 
+let mrtva = false; // mrtva veza: zahtjev visi (ne pada)
 function server(status) {
   const db = {
     korisnici: [PRED, LOVAC, A, B],
@@ -23,6 +24,7 @@ function server(status) {
     lov_ucesnici: [{ lov_id: LOV, korisnik_id: A.id, uloga: 'vodja' }, { lov_id: LOV, korisnik_id: B.id, uloga: 'strijelac' }, { lov_id: LOV, korisnik_id: LOVAC.id, uloga: 'pogonic' }],
   };
   return { async handle(route) {
+    if (mrtva) return new Promise(() => {});
     const url = new URL(route.request().url());
     const table = url.pathname.split('/').pop();
     const json = (b) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) });
@@ -81,4 +83,32 @@ test('tab "Lov" se ne vidi lovcu, ni vodstvu kad lov nije u toku', async ({ page
   await p2.waitForTimeout(6000);
   await expect(p2.locator('#btn-lov-nadzor')).toBeHidden();
   await p2.close();
+});
+
+test('vodstvo bez interneta: tab "Lov" se vidi i otvara iz keša, karta čuva zadnje stanje i ne visi', async ({ page }) => {
+  mrtva = false;
+  await setup(page, PRED, 'u_toku');
+  await page.goto('/');
+  await expect(page.locator('#btn-lov-nadzor')).toBeVisible({ timeout: 30000 });
+  await page.waitForTimeout(1500); // keš lovova i sekcija je upisan
+  mrtva = true; // veza umre
+  await page.reload();
+  const t0 = Date.now();
+  await expect(page.locator('#btn-lov-nadzor')).toBeVisible({ timeout: 15000 }); // iz keša, bez servera
+  await page.locator('#btn-lov-nadzor').click();
+  await expect(page.locator('#lov-nadzor')).toBeVisible();
+  const kartica = page.locator('#lnz-sadrzaj .ln-lov');
+  await expect(kartica).toHaveCount(1, { timeout: 3000 });
+  await expect(kartica).toContainText('Pogon Grmeč', { timeout: 3000 });
+  await expect(page.locator('#lnz-stat-lovaca')).toHaveText('3', { timeout: 3000 });
+  // sporije osvježavanje sa servera (visi) ne smije isprazniti ekran
+  await page.waitForTimeout(3000);
+  await expect(kartica).toHaveCount(1);
+  // karta bez veze: lov ostaje na karti, aplikacija ne visi
+  await kartica.locator('[data-akcija="na-karti"]').click();
+  await expect(page.locator('#arh-karta')).toBeVisible({ timeout: 3000 });
+  await page.locator('#btn-arh-karta-zatvori').click();
+  await expect(page.locator('#arh-karta')).toBeHidden();
+  expect(Date.now() - t0).toBeLessThan(25000);
+  mrtva = false;
 });
