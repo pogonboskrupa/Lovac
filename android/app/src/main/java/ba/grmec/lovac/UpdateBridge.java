@@ -299,6 +299,9 @@ public class UpdateBridge {
     private void installViaSession(File apk) throws Exception {
         PackageInstaller installer = activity.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        // Android 12+: ako je OVA aplikacija instalirala prethodnu verziju, sistem može završiti ažuriranje bez dijaloga
+        // (ne garantuje: sistem ili proizvođač i dalje smiju tražiti potvrdu — tada stiže STATUS_PENDING_USER_ACTION).
+        if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
         int sessionId = installer.createSession(params);
         PackageInstaller.Session session = installer.openSession(sessionId);
         try {
