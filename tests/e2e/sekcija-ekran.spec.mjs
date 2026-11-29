@@ -49,8 +49,9 @@ function makeServer({ pozicije = true } = {}) {
     return true;
   });
   return {
-    db, failPost: false,
+    db, failPost: false, hang: false,
     async handle(route) {
+      if (this.hang) return new Promise(() => {}); // mrtva veza: zahtjev visi, ne pada
       const req = route.request();
       const url = new URL(req.url());
       const table = url.pathname.split('/').pop();
@@ -572,4 +573,34 @@ test('Moja grupa: grupovođa vidi SVE lovce svoje grupe, ne samo sebe (kompaktan
   await expect(page.locator('#gr-clanovi [data-uid]')).toHaveCount(5);
   await expect(page.locator('#gr-broj')).toHaveText('(5)');
   if (process.env.SNIMCI_DIR) await page.screenshot({ path: `${process.env.SNIMCI_DIR}/moja-grupa-gv.png`, fullPage: false });
+});
+
+test('Moja grupa bez interneta: ekran, lovci i lov se otvaraju iz keša odmah, "Dolazim" i poruka čekaju na telefonu i stignu tačno jednom', async ({ page }) => {
+  const server = grupaServer();
+  await setup(page, server, LOVAC);
+  await openGrupa(page); // online: keš se puni
+  await page.waitForTimeout(1500);
+  server.hang = true; // veza umre
+  await page.reload();
+  await expect(page.locator('#nav-sekcija-ime')).toHaveText('Grupa', { timeout: 15000 });
+  const t0 = Date.now();
+  await page.locator('#btn-sekcija').click();
+  await expect(page.locator('#grupa-ekran')).toBeVisible();
+  await expect(page.locator('#gr-clanovi [data-uid]')).toHaveCount(2, { timeout: 3000 });
+  await expect(page.locator('#gr-lov')).toContainText('Pogon grupe', { timeout: 3000 });
+  expect(Date.now() - t0).toBeLessThan(4000);
+  // "Dolazim" bez veze: odgovor se pamti, ekran ne pokazuje grešku
+  await page.locator('#gr-lov [data-akcija="gr-dolazim"]').click();
+  await expect(page.locator('#gr-lov .gr-moje')).toContainText('Prisutan', { timeout: 3000 });
+  // poruka grupe bez veze: ostaje u izlaznoj kutiji i vidi se u razgovoru
+  await page.locator('#gr-nav [data-cilj="gr-k-poruke"]').click();
+  await page.fill('#forma-gr-poruka input[name=tekst]', 'Javljam se bez signala');
+  await page.locator('#forma-gr-poruka button[type=submit]').click();
+  await expect(page.locator('#gr-poruke')).toContainText('Javljam se bez signala', { timeout: 3000 });
+  expect(server.db.lov_odazivi || []).toHaveLength(0);
+  // veza se vrati: sve stiže, tačno jednom
+  server.hang = false;
+  await page.evaluate(() => document.dispatchEvent(new Event('online')));
+  await expect.poll(() => (server.db.poruke || []).filter((m) => m.tekst === 'Javljam se bez signala').length, { timeout: 120000 }).toBe(1);
+  await expect.poll(() => (server.db.lov_odazivi || []).length, { timeout: 120000 }).toBe(1);
 });
