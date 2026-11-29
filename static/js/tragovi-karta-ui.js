@@ -2,6 +2,7 @@
 // stil linije (boja, debljina, vrsta) i brisanje. Stil i izbor su lokalni (prikaz), ne mijenjaju zapis traga.
 import { allTracks, deleteTrack } from './snimanje.js';
 import { trackDistance, formatDistance } from './trag.js';
+import { outlineStyle } from './trag-outline.js';
 import { BOJE_TRAGA, DEBLJINE_TRAGA, LINIJE_TRAGA, normalizeStyle, polylineStyle, orderTracks, distanceLabel } from './tragovi-karta.js';
 import { gateLayer } from './razmjer-prikaz.js';
 import { loadJSON, saveSoft } from './storage.js';
@@ -56,8 +57,9 @@ export function initTragoviKarta(L, map) {
       const pts = (t.tacke || []).filter((p) => Number.isFinite(p.lat)).map((p) => [p.lat, p.lon]);
       if (pts.length < 2) continue;
       const st = styleOf(t.id);
-      if (st.boja === '#ffffff') L.polyline(pts, { color: '#111827', weight: st.debljina + 2, opacity: 0.6, interactive: false }).addTo(layer);
-      L.polyline(pts, { ...polylineStyle(st), interactive: false, className: 'tr-linija' }).addTo(layer);
+      const stil = polylineStyle(st);
+      L.polyline(pts, outlineStyle(stil)).addTo(layer);
+      L.polyline(pts, { lineJoin: 'round', ...stil, interactive: false, className: 'tr-linija' }).addTo(layer);
       // Široka nevidljiva linija: tanka linija se na dodirnom ekranu teško pogodi prstom.
       L.polyline(pts, { color: '#000000', opacity: 0, weight: 22, className: 'tr-dodir' })
         .bindPopup(() => popupFor(t), { minWidth: 220, autoPanPaddingTopLeft: [12, 140] }).addTo(layer);

@@ -149,6 +149,7 @@ export const UPUTE = [
     uvod: 'Meni sadrži i pomoćne ekrane.',
     stavke: [
       ['Svjetlo, vrijeme, vjetar', 'Meni → Svjetlo, vrijeme, vjetar (ranije "Danas"): svjetlo od svitanja do sumraka na luku i vrijeme sa smjerom vjetra. Lovno vrijeme i lovostaj prikazuju se samo ako ih je administrator unio; inače piše da nisu uneseni.'],
+      ['Snijeg', 'U kartici Vrijeme i vjetar piše koliko snijega je prema prognozi na mjestu računanja (tvoja pozicija ili sredina karte). Granicu iznad koje nastupa lovostaj unosi administrator (Propisi i spiskovi → Snijeg); bez unosa piše da nije unesena. To je procjena prognoze, ne mjerenje na terenu.'],
       ['Vjetar na čeki', 'Smjer vjetra i konus mirisa pomažu pri izboru čeke. Termika je samo pravilo palca.'],
       ['Divljač', 'Opisi vrsta: izgled, biologija, ponašanje, tragovi i biološki kalendar. Kalendar nije lovostaj.'],
       ['Moj pas', 'Aplikacija ne čita ogrlice. Zalijepi poziciju koju ogrlica pošalje i dobiješ marker, trag, udaljenost i smjer.'],

@@ -115,5 +115,5 @@ test('vrijeme: sati lokalnog dana, tekući sat i sažetak; stari keš bez temper
 
 test('parseForecast nosi i temperaturu, padavine, oblake i kod vremena', () => {
   const p = parseForecast({ hourly: { time: [1], wind_speed_10m: [1], wind_direction_10m: [90], wind_gusts_10m: [2], temperature_2m: [7.5], precipitation: [0.2], cloud_cover: [80], weather_code: [3] } });
-  assert.deepEqual(p.sati[0], { t: 1000, brzina: 1, smjer: 90, udari: 2, temp: 7.5, padavine: 0.2, oblaci: 80, kod: 3 });
+  assert.deepEqual(p.sati[0], { t: 1000, brzina: 1, smjer: 90, udari: 2, temp: 7.5, padavine: 0.2, oblaci: 80, kod: 3, snijeg: undefined, snijegPad: undefined });
 });

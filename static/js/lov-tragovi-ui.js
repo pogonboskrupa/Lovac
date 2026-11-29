@@ -1,6 +1,7 @@
 // Prikaz traga kretanja lovaca sekcije za lov (checkbox "Prikaži trag kretanja lovaca sekcije"):
 // svaki lovac ima svoju boju i ime, trag ostaje u arhivi lova. Radi i iz keša kad nema veze.
 
+import { outlineStyle } from './trag-outline.js';
 import { getClient, cachedProfile } from './auth.js';
 import { idbGet, idbPut } from './db.js';
 import { connectionQuality } from './net.js';
@@ -93,7 +94,10 @@ export function initLovTragovi(L, map) {
   const draw = () => {
     layer.clearLayers();
     for (const tr of trails) {
-      L.polyline(tr.tacke.map((p) => [p.lat, p.lon]), { color: tr.boja, weight: 4, opacity: 0.9, interactive: false }).addTo(layer);
+      const ll = tr.tacke.map((p) => [p.lat, p.lon]);
+      const stil = { color: tr.boja, weight: 4, opacity: 0.9 };
+      L.polyline(ll, outlineStyle(stil)).addTo(layer);
+      L.polyline(ll, { ...stil, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layer);
       const end = tr.tacke[tr.tacke.length - 1];
       const icon = L.divIcon({ className: 'uc-ikona', html: `<span class="uc-marker" style="background:${tr.boja}">${escapeHtml(initialsOf(memberName(tr.id)))}</span>`, iconSize: [34, 34], iconAnchor: [17, 17] });
       L.marker([end.lat, end.lon], { icon, keyboard: false }).bindTooltip(`${memberName(tr.id)} · ${formatMemberDistance(tr.duzina)}`).addTo(layer);

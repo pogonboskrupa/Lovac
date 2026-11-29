@@ -4,7 +4,7 @@
 import { getClient } from './auth.js';
 import { idbGet, idbPut } from './db.js';
 
-export const SPISKOVI = ['objekat_vrste', 'vrste', 'lovostaj', 'lovno_vrijeme'];
+export const SPISKOVI = ['objekat_vrste', 'vrste', 'lovostaj', 'lovno_vrijeme', 'snijeg_granica'];
 
 const v = (kod, naziv, ikona, redoslijed) => ({ kod, naziv, ikona, redoslijed, aktivno: true });
 
@@ -40,6 +40,7 @@ export const DEFAULT_SPISKOVI = {
   ],
   lovostaj: [],
   lovno_vrijeme: [],
+  snijeg_granica: [],
 };
 
 export function activeSorted(rows) {

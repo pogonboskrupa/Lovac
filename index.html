@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="static/libs/leaflet/leaflet.css">
 <link rel="stylesheet" href="static/css/app.css">
 <script>
-  const APP_VER = 'v2.0.8';
+  const APP_VER = 'v2.0.9';
   window.APP_VER = APP_VER;
 </script>
 </head>
@@ -1188,6 +1188,13 @@
         <p id="vr-vjetar" class="vr-vjetar-tekst"></p>
       </div>
     </div>
+    <div id="vr-snijeg" class="vr-kartica vr-snijeg" data-stanje="nema">
+      <h3>Snijeg</h3>
+      <p class="vr-snijeg-glavno"><b id="vr-snijeg-cm">—</b> <span id="vr-snijeg-promjena" class="sitno"></span></p>
+      <p id="vr-snijeg-granica" class="sitno"></p>
+      <ul id="vr-snijeg-vrste" class="zbir"></ul>
+      <p class="sitno">Procjena iz prognoze za mjesto računanja, ne mjerenje na terenu: na većoj nadmorskoj visini snijega može biti više. Granicu unosi administrator; aplikacija ne odlučuje o lovostaju, važe propisi i odluka društva.</p>
+    </div>
     <h3>Po satima</h3>
     <ul id="vr-sati" class="vr-sati"></ul>
     <p id="vr-stanje" class="sitno" role="status"></p>
@@ -1203,6 +1210,7 @@
   <div id="propisi-tabovi" class="segment" role="group" aria-label="Spisak">
     <button type="button" data-tab="lovostaj">Lovostaj</button>
     <button type="button" data-tab="lovno_vrijeme">Lovno vrijeme</button>
+    <button type="button" data-tab="snijeg_granica">Snijeg</button>
     <button type="button" data-tab="vrste">Vrste divljači</button>
     <button type="button" data-tab="objekat_vrste">Vrste objekata</button>
   </div>

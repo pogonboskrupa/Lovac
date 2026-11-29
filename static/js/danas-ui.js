@@ -7,6 +7,7 @@ import { pickRule, huntingWindow, huntingStatus, formatCountdown, seasonStatus, 
 import { getSpisak, getSpisakAll, lookupNaziv } from './spiskovi.js';
 import { currentFix } from './gps.js';
 import { windFor } from './vjetar-ui.js';
+import { snowReading, snowVerdict, verdictText, changeText, speciesLimits } from './snijeg.js';
 import { ageText, formatWind } from './vjetar.js';
 import { compassName } from './geo.js';
 import { weatherLabel, currentHour, hoursOfDay, daySummary, windStrength, windBlowsTo } from './vrijeme.js';
@@ -153,6 +154,24 @@ export function initDanas(map) {
         <svg class="vr-strelica" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${Math.round(windBlowsTo(h.smjer ?? 0))}deg)"><path d="M12 2 18 20 12 16 6 20Z" fill="currentColor"/></svg>
         <span class="sitno">${h.brzina != null ? `${h.brzina.toFixed(1).replace('.', ',')} m/s` : '—'}</span>
         ${h.padavine > 0 ? `<span class="sitno">${String(Math.round(h.padavine * 10) / 10).replace('.', ',')} mm</span>` : ''}</li>`).join('');
+    const snow = snowReading(fc, now);
+    const card = $('vr-snijeg');
+    if (!snow) {
+      card.dataset.stanje = 'nema';
+      $('vr-snijeg-cm').textContent = '—';
+      $('vr-snijeg-promjena').textContent = '';
+      $('vr-snijeg-granica').textContent = fc ? 'Podatak o snijegu nije dostupan.' : 'Podatak o snijegu nije dostupan bez prognoze.';
+      $('vr-snijeg-vrste').innerHTML = '';
+    } else {
+      const rules = await getSpisakAll('snijeg_granica');
+      const verdict = snowVerdict(snow.cm, rules);
+      card.dataset.stanje = verdict.stanje;
+      $('vr-snijeg-cm').textContent = `${snow.cm} cm`;
+      $('vr-snijeg-promjena').textContent = changeText(snow);
+      $('vr-snijeg-granica').textContent = verdictText(verdict);
+      const vrsteAll = await getSpisakAll('vrste');
+      $('vr-snijeg-vrste').innerHTML = speciesLimits(rules).map((r) => `<li>${escapeHtml(lookupNaziv(vrsteAll, r.vrsta_kod))}: granica ${r.visina_cm} cm — ${snow.cm > r.visina_cm ? 'iznad' : 'ispod'}</li>`).join('');
+    }
     stanje.textContent = fc
       ? `${ageText(fc.preuzeto)}${cur ? '' : '. Nema svježe prognoze, potreban je internet.'} · računato za ${p.opis}`
       : `Prognoza nije dostupna${error ? ' (nema veze)' : ''}. Potreban je internet.`;

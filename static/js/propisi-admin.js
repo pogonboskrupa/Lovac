@@ -37,6 +37,17 @@ export const EDITORI = {
       { name: 'aktivno', label: 'Važi', type: 'bool' },
     ],
   },
+  snijeg_granica: {
+    naslov: 'Granica visine snijega (lovostaj)',
+    key: 'id',
+    fields: [
+      { name: 'vrsta_kod', label: 'Vrsta (prazno = opšta granica)', type: 'vrsta' },
+      { name: 'visina_cm', label: 'Visina snijega u cm, iznad koje nastupa lovostaj', type: 'number', required: true, min: 1, max: 500 },
+      { name: 'napomena', label: 'Napomena', type: 'text' },
+      { name: 'izvor', label: 'Izvor propisa', type: 'text' },
+      { name: 'aktivno', label: 'Važi', type: 'bool' },
+    ],
+  },
   vrste: {
     naslov: 'Vrste divljači',
     key: 'kod',

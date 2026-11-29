@@ -2075,3 +2075,10 @@ button:is([id*="-zatvori"], [data-akcija="obrisi"], [data-akcija^="ukloni"], [da
   .lovni-dan { left: 12px; right: auto; top: calc(var(--gore-2) - 40px); bottom: calc(var(--nav-h) + 12px); width: 340px; max-height: none; border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,.35); }
   .lvd-sklopi { display: none; }
 }
+
+/* Snijeg u vremenu: boja ruba prema granici koju je unio administrator. */
+.vr-snijeg { margin-top: 12px; border-left: 6px solid var(--okvir); }
+.vr-snijeg[data-stanje="iznad"] { border-left-color: #c62828; }
+.vr-snijeg[data-stanje="ispod"] { border-left-color: var(--teren, #0f766e); }
+.vr-snijeg h3 { margin: 0 0 4px; }
+.vr-snijeg-glavno b { font-size: 1.8rem; }

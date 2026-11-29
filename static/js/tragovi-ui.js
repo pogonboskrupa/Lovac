@@ -9,6 +9,7 @@ import {
   movingTime, trackDistance, formatDistance, formatDuration, smoothPoints, toGpx, toKml, trackFileName, MIN_TRACK_M,
 } from './trag.js';
 import { matchesQuery } from './pretraga.js';
+import { outlineStyle } from './trag-outline.js';
 import { routePath, trackStats, PERIODI, SORTIRANJA, filterPeriod, sortTracks, groupByMonth, lastDaysKm } from './tragovi-pregled.js';
 import { formatDecimalBs } from './odstrel.js';
 import { toast, registerBackHandler, wireTwoTap, escapeHtml } from './ui.js';
@@ -84,13 +85,18 @@ export function initTragovi(L, map) {
     drawMarks(tr);
     btnRec.setAttribute('aria-pressed', String(Boolean(tr)));
     panel.hidden = !tr;
-    for (const [id, line] of live) {
-      if (!recs.some((r) => r.id === id)) { map.removeLayer(line); live.delete(id); }
+    for (const [id, pair] of live) {
+      if (!recs.some((r) => r.id === id)) { map.removeLayer(pair.casing); map.removeLayer(pair.line); live.delete(id); }
     }
     for (const r of recs) {
       const latlngs = r.tacke.map((p) => [p.lat, p.lon]);
-      if (live.has(r.id)) live.get(r.id).setLatLngs(latlngs);
-      else live.set(r.id, L.polyline(latlngs, LIVE_STYLE).addTo(map));
+      if (live.has(r.id)) {
+        live.get(r.id).casing.setLatLngs(latlngs);
+        live.get(r.id).line.setLatLngs(latlngs);
+      } else {
+        const casing = L.polyline(latlngs, outlineStyle(LIVE_STYLE)).addTo(map);
+        live.set(r.id, { casing, line: L.polyline(latlngs, { ...LIVE_STYLE, lineCap: 'round', lineJoin: 'round' }).addTo(map) });
+      }
     }
     if (!tr) return;
     $('snim-status').textContent = statusText(tr);
@@ -303,7 +309,8 @@ export function initTragovi(L, map) {
     drawMarks(tr, shownMarks);
     const pts = pointsForDisplay(tr);
     shown = L.layerGroup().addTo(shownGroup);
-    const line = L.polyline(pts.map((p) => [p.lat, p.lon]), SHOWN_STYLE).addTo(shown);
+    L.polyline(pts.map((p) => [p.lat, p.lon]), outlineStyle(SHOWN_STYLE)).addTo(shown);
+    const line = L.polyline(pts.map((p) => [p.lat, p.lon]), { ...SHOWN_STYLE, lineCap: 'round', lineJoin: 'round' }).addTo(shown);
     // Dodir na trag (široka nevidljiva linija, tanku je teško pogoditi prstom) otvara karticu traga.
     L.polyline(pts.map((p) => [p.lat, p.lon]), { color: '#000000', opacity: 0, weight: 22, className: 'tr-dodir' })
       .bindPopup(() => shownPopup(tr), { minWidth: 220, autoPanPaddingTopLeft: [12, 140] }).addTo(shown);

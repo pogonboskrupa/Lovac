@@ -11,7 +11,7 @@ const LOVOSTAJ = [
 ];
 const LOVNO = [{ id: 'v1', vrsta_kod: null, prije_izlaska_min: 60, poslije_zalaska_min: 60, aktivno: true }];
 
-async function setup(page, { hang = false, admin = false } = {}) {
+async function setup(page, { hang = false, admin = false, snijeg = [] } = {}) {
   await serveTiles(page);
   await page.clock.setFixedTime(new Date('2026-11-19T10:00:00+01:00'));
   await page.route('**/static/js/config.js', async (route) => {
@@ -29,7 +29,7 @@ async function setup(page, { hang = false, admin = false } = {}) {
       return route.fulfill({ status: 201, body: '' });
     }
     const me = { id: 'a1', ime: 'Ado', prezime: 'Adić', odobren: true, is_admin: admin };
-    const data = { lovostaj: LOVOSTAJ, lovno_vrijeme: LOVNO, korisnici: [me] }[table] ?? [];
+    const data = { lovostaj: LOVOSTAJ, lovno_vrijeme: LOVNO, snijeg_granica: snijeg, korisnici: [me] }[table] ?? [];
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) });
   });
   await page.addInitScript((isAdmin) => {
@@ -164,6 +164,39 @@ test('Danas: tab Vrijeme i vjetar — temperatura, smjer vjetra (kompas), sati; 
   await expect(page.locator('#vr-sati .vr-sat.sada')).toContainText('10:00');
   await expect(page.locator('#vr-sati .vr-sat').first()).toContainText('10:00');
   await expect(page.locator('#vr-stanje')).toContainText('prognoza preuzeta');
+});
+
+async function openWeather(page, depthM) {
+  const d0 = Date.parse('2026-11-18T00:00:00+01:00') / 1000;
+  const time = Array.from({ length: 96 }, (_, i) => d0 + i * 3600);
+  await page.route(/api\.open-meteo\.com/, (r) => r.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ hourly: {
+      time, wind_speed_10m: time.map(() => 2), wind_direction_10m: time.map(() => 90), wind_gusts_10m: time.map(() => 4),
+      temperature_2m: time.map(() => -2), precipitation: time.map(() => 0), cloud_cover: time.map(() => 50), weather_code: time.map(() => 71),
+      snow_depth: time.map(() => depthM), snowfall: time.map(() => 0),
+    } }),
+  }));
+  await page.goto('/');
+  await page.locator('#btn-spiskovi').click();
+  await page.locator('#btn-danas').click();
+  await page.locator('#danas-tabovi [data-tab="vrijeme"]').click();
+}
+
+test('Vrijeme: snijeg u cm i poređenje sa granicom koju je unio administrator', async ({ page }) => {
+  await setup(page, { snijeg: [{ id: 's1', vrsta_kod: null, visina_cm: 30, aktivno: true }] });
+  await openWeather(page, 0.42);
+  await expect(page.locator('#vr-snijeg-cm')).toHaveText('42 cm');
+  await expect(page.locator('#vr-snijeg')).toHaveAttribute('data-stanje', 'iznad');
+  await expect(page.locator('#vr-snijeg-granica')).toContainText('iznad granice (granica 30 cm, za 12 cm)');
+});
+
+test('Vrijeme: bez granice administratora aplikacija ne pretpostavlja nikakvu', async ({ page }) => {
+  await setup(page);
+  await openWeather(page, 0.1);
+  await expect(page.locator('#vr-snijeg-cm')).toHaveText('10 cm');
+  await expect(page.locator('#vr-snijeg')).toHaveAttribute('data-stanje', 'nema-pravila');
+  await expect(page.locator('#vr-snijeg-granica')).toContainText('nije unio administrator');
 });
 
 test('Danas: bez prognoze (nema veze) tab Vrijeme to kaže, bez izmišljenih brojeva', async ({ page }) => {

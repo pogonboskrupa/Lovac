@@ -1,5 +1,6 @@
 // Dnevno svjetlo (čip na mapi) i Istraživač mod: 3D nagib karte + trake sa smjerom i udaljenošću članova.
 
+import { outlineStyle } from './trag-outline.js';
 import { sunTimes, daylightStatus } from './sunce.js';
 import { currentFix, onGpsUpdate } from './gps.js';
 import { compassName } from './geo.js';
@@ -103,7 +104,12 @@ export function initIstrazivac(L, map) {
     let pts = [];
     if (showTrail) {
       pts = mergeMemberTrail(serverTrail.uid === selected ? serverTrail.pts : [], crumbs.by?.[selected] || []);
-      if (pts.length > 1) L.polyline(pts.map((p) => [p.lat, p.lon]), { color: '#f97316', weight: 4, opacity: 0.9, interactive: false }).addTo(selLayer);
+      if (pts.length > 1) {
+        const ll = pts.map((p) => [p.lat, p.lon]);
+        const stil = { color: '#f97316', weight: 4, opacity: 0.9 };
+        L.polyline(ll, outlineStyle(stil)).addTo(selLayer);
+        L.polyline(ll, { ...stil, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(selLayer);
+      }
       if (pts.length) L.circleMarker([pts[0].lat, pts[0].lon], { radius: 5, color: '#ffffff', weight: 2, fillColor: '#f97316', fillOpacity: 1, interactive: false }).addTo(selLayer);
       fetchServerTrail(selected);
     }
