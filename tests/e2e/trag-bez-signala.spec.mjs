@@ -65,13 +65,14 @@ test('trag snimljen bez signala se šalje kad se veza vrati, i poslije kraja lov
   expect(server.posts.filter((p) => p.table === 'lov_tragovi')).toHaveLength(0);
   expect(await page.evaluate((k) => JSON.parse(localStorage.getItem(k) || '[]').length, `lovac.lovtrag.bafer.${LOV}`)).toBeGreaterThanOrEqual(3); // ništa nije izgubljeno
   server.hang = false; // signal se vrati
-  await page.evaluate(() => globalThis.__tragRed.run());
+  await page.evaluate(() => globalThis.__tragRed.run(true));
   await expect.poll(() => server.posts.filter((p) => p.table === 'lov_tragovi').length, { timeout: 60000 }).toBe(1);
   const sent = server.posts.find((p) => p.table === 'lov_tragovi').rows;
   expect(sent).toHaveLength(3); // tačka od prije 7 dana je istekla
   expect(sent.every((r) => r.lov_id === LOV && r.korisnik_id === LOVAC.id)).toBe(true);
   await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), `lovac.lovtrag.bafer.${LOV}`)).toBeNull();
-  await expect.poll(() => server.rpcs.includes('ocisti_stare_tragove')).toBe(true);
+  await page.evaluate(() => globalThis.__tragRed.run(true));
+  await expect.poll(() => server.rpcs.includes('ocisti_stare_tragove'), { timeout: 20000 }).toBe(true);
   // ponovo: ništa novo (idempotentno)
   await page.evaluate(() => globalThis.__tragRed.run());
   await page.waitForTimeout(1500);

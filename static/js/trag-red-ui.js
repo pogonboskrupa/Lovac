@@ -16,6 +16,7 @@ const online = () => connectionQuality() !== 'nema' && Boolean(getClient());
 export function initTragRed() {
   let activeLovId = null;
   let busy = false;
+  const startedAt = Date.now();
 
   const flushKey = async (key) => {
     const me = cachedProfile();
@@ -49,16 +50,17 @@ export function initTragRed() {
     } finally { busy = false; }
   };
 
-  const dailyClean = async () => {
-    if (!online() || Date.now() - loadJSON(CLEAN_KEY, 0) < 86400000) return;
+  const dailyClean = async (force = false) => {
+    // čišćenje nije hitno: ne odmah pri pokretanju (ne miješa se u prvi krug zahtjeva)
+    if (!online() || (!force && Date.now() - startedAt < 90000) || Date.now() - loadJSON(CLEAN_KEY, 0) < 86400000) return;
     const { error } = await getClient().rpc('ocisti_stare_tragove');
     if (!error || error.code === 'PGRST202') saveSoft(CLEAN_KEY, Date.now()); // bez migracije 057 funkcije nema: ne ponavlja se stalno
   };
 
-  const run = () => { flushAll().then(dailyClean).catch(() => {}); };
+  const run = (force = false) => { flushAll().then(() => dailyClean(force === true)).catch(() => {}); };
   document.addEventListener('lov:aktivan', (e) => { activeLovId = e.detail?.lov?.lov?.id || null; });
   onQualityChange((q, raw) => { if (q !== 'nema' && raw !== 'nema') run(); });
-  setInterval(run, POLL_MS);
-  setTimeout(run, 10000);
+  setInterval(() => run(), POLL_MS);
+  setTimeout(() => run(), 10000);
   globalThis.__tragRed = { run };
 }
