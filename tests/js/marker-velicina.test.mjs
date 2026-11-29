@@ -12,9 +12,10 @@ test('marker prati razmjeru: manji kad je karta manje uvećana, veći kad je uve
   assert.ok(markerDiameter(12, 1) < 34);
 });
 
-test('marker je manji kad je lovaca puno: do 8 puna veličina, 30 i više najmanje 70 %', () => {
-  assert.equal(markerDiameter(15, 8), markerDiameter(15, 1));
-  assert.ok(markerDiameter(15, 16) < markerDiameter(15, 8));
+test('marker je manji kad je lovaca više: jedan puna veličina, do 30 % manje pri 8 i više', () => {
+  assert.ok(markerDiameter(15, 8) <= Math.round(34 * 0.71));
+  assert.ok(markerDiameter(15, 2) < markerDiameter(15, 1));
+  assert.equal(markerDiameter(15, 16), markerDiameter(15, 8));
   assert.ok(markerDiameter(15, 30) <= Math.round(34 * 0.71));
   assert.equal(markerDiameter(15, 30), markerDiameter(15, 200));
 });

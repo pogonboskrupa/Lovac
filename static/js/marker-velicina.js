@@ -6,10 +6,11 @@ export const MIN_PX = 16;
 export const MAX_PX = 38;
 export const INITIALS_MIN_PX = 22; // ispod ovoga inicijali se ne čitaju, ostaje samo obojen krug
 
-// zoomFactor: 10 % po nivou zooma oko "radnog" zooma 15; countFactor: do 8 lovaca puna veličina, do 30 lovaca 70 %.
+// zoomFactor: 10 % po nivou zooma oko "radnog" zooma 15; countFactor: jedan lovac puna veličina, sa svakim sljedećim
+// 4 % manje, do 30 % manje pri 8 i više lovaca (veća razmjera + više lovaca = manji znakovi).
 export function markerDiameter(zoom, count = 1) {
   const zf = Math.min(1.15, Math.max(0.55, 1.10 ** ((Number.isFinite(zoom) ? zoom : 15) - 15)));
-  const cf = 1 - Math.min(0.3, Math.max(0, (count - 8) * 0.0136));
+  const cf = 1 - Math.min(0.3, Math.max(0, (count - 1) * 0.04));
   return Math.round(Math.min(MAX_PX, Math.max(MIN_PX, BASE_PX * zf * cf)));
 }
 
