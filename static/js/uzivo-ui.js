@@ -9,7 +9,7 @@ import { idbAll } from './db.js';
 import { pickActiveHunt, shareIntervalMs, sharingState, initialsOf } from './lokacija.js';
 import { getShareSettings, initLokacijaEkran } from './lokacija-ui.js';
 import { memberCard } from './istrazivac.js';
-import { shouldRecordPoint, pushPoint, removeSentPoints } from './lovtrag.js';
+import { shouldRecordPoint, pushPoint, removeSentPoints, pruneExpired } from './lovtrag.js';
 import { loadJSON, saveSoft } from './storage.js';
 import { uuid } from './zapisi.js';
 import { memberName } from './dijeljenje-ui.js';
@@ -106,7 +106,7 @@ export function initUzivo(L, map) {
   const recordTrail = () => {
     const fix = currentFix();
     if (!lov || lov.lov.status !== 'u_toku' || !getShareSettings().on || !fix || !iAmParticipant()) return;
-    const buf = loadJSON(trailKey(), []);
+    const buf = pruneExpired(loadJSON(trailKey(), []));
     const point = { lat: fix.lat, lon: fix.lon, t: Date.now() };
     if (shouldRecordPoint(buf[buf.length - 1], point, point.t)) saveSoft(trailKey(), pushPoint(buf, point));
   };

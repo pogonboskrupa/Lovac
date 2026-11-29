@@ -9,7 +9,15 @@ export function shouldRecordPoint(last, fix, now = Date.now(), { minM = 15, maxM
   return distanceM(last, fix) >= minM || now - last.t >= maxMs;
 }
 
-export function pushPoint(buffer, point, max = 3000) {
+// Neposlane tačke (bez signala) čekaju na telefonu najviše 5 dana, koliko ih server uopće čuva (migracija 057).
+export const TRAG_ROK_MS = 5 * 86400000;
+
+export function pruneExpired(buffer, now = Date.now(), rok = TRAG_ROK_MS) {
+  return buffer.filter((p) => Number.isFinite(p.t) && now - p.t <= rok);
+}
+
+// 5 dana × tačka svakih 90 s = 4800; granica je malo iznad.
+export function pushPoint(buffer, point, max = 6000) {
   return [...buffer, point].slice(-max);
 }
 

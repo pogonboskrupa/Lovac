@@ -86,10 +86,8 @@ end $$;
 set local role authenticated;
 do $$ begin perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000017c1', true); end $$;
 do $$ begin
-  begin
-    insert into public.lov_tragovi (lov_id, t, lat, lon) values ('77777777-0000-4000-8000-000000000171', now(), 44.9, 16.2);
-    raise exception 'FAIL: trag poslije kraja lova';
-  exception when insufficient_privilege then null; end;
+  -- od migracije 057 tačke snimljene bez signala se primaju do 5 dana poslije kraja lova (test 057 pokriva i granicu)
+  insert into public.lov_tragovi (lov_id, t, lat, lon) values ('77777777-0000-4000-8000-000000000171', now(), 44.9, 16.2);
   -- slika učesnika poslije kraja lova: sličica pa velika slika
   insert into public.lov_slike (id, lov_id, mala, opis) values ('dddddddd-0000-4000-8000-000000000171', '77777777-0000-4000-8000-000000000171', 'data:image/jpeg;base64,AAAA', 'Ulov');
   insert into public.lov_slike_podaci (id, slika) values ('dddddddd-0000-4000-8000-000000000171', 'data:image/jpeg;base64,BBBBBBBB');

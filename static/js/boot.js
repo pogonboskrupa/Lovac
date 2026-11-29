@@ -41,6 +41,8 @@ import { initSlikeLovcima } from './slike-lovcima-ui.js';
 import { initArhivaKarta } from './arhiva-karta-ui.js';
 import { initNadzorKarta } from './nadzor-karta-ui.js';
 import { initLovniDan } from './lovni-dan-ui.js';
+import { initTragRed } from './trag-red-ui.js';
+import { initPetakKopija } from './petak-kopija-ui.js';
 import { initMojaLokacija } from './lokacija-sekcija-ui.js';
 import { initLokacijaIzabrani } from './lokacija-izabrani-ui.js';
 import { initPas } from './pas-ui.js';
@@ -167,6 +169,8 @@ function enter(screen) {
       ['arhiva-karta', () => initArhivaKarta(globalThis.L, map)],
       ['nadzor-karta', () => initNadzorKarta(globalThis.L, map)],
       ['lovni-dan', () => initLovniDan(globalThis.L, map)],
+      ['trag-red', () => initTragRed()],
+      ['petak-kopija', () => initPetakKopija()],
       ['fotosync', () => initFotoSync()],
       ['profil-lovca', () => initProfilLovca()],
       ['uzivo', () => initUzivo(globalThis.L, map)],
