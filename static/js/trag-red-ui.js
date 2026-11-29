@@ -8,6 +8,7 @@ import { BUFFER_PREFIX, lovIdOfKey, orphanKeys, planFlush, isTrailRejection, tra
 import { toast } from './ui.js';
 
 const CLEAN_KEY = 'lovac.tragovi.ocisceno';
+const ACTIVE_KEY = 'lovac.tragovi.snimao'; // telefon koji snima trag u lovu (samo on traži čišćenje; server ga radi za sve)
 const POLL_MS = 60000;
 
 const storageKeys = () => { try { return Object.keys(localStorage).filter((k) => k.startsWith(BUFFER_PREFIX)); } catch { return []; } };
@@ -39,6 +40,7 @@ export function initTragRed() {
   };
 
   const flushAll = async () => {
+    if (storageKeys().length) saveSoft(ACTIVE_KEY, Date.now());
     if (busy || !online() || !cachedProfile()?.id) return;
     busy = true;
     try {
@@ -52,7 +54,7 @@ export function initTragRed() {
 
   const dailyClean = async (force = false) => {
     // čišćenje nije hitno: ne odmah pri pokretanju (ne miješa se u prvi krug zahtjeva)
-    if (!online() || (!force && Date.now() - startedAt < 90000) || Date.now() - loadJSON(CLEAN_KEY, 0) < 86400000) return;
+    if (!online() || (!force && Date.now() - startedAt < 90000) || Date.now() - loadJSON(ACTIVE_KEY, 0) > 7 * 86400000 || Date.now() - loadJSON(CLEAN_KEY, 0) < 86400000) return;
     const { error } = await getClient().rpc('ocisti_stare_tragove');
     if (!error || error.code === 'PGRST202') saveSoft(CLEAN_KEY, Date.now()); // bez migracije 057 funkcije nema: ne ponavlja se stalno
   };
