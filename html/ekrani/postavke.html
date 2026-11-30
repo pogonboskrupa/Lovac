@@ -22,10 +22,11 @@
   </div>
 
   <div id="p-opste">
-  <div class="p-kartica p-azuriranje" id="p-azuriranje">
+  <p class="p-oznaka">Aplikacija</p>
+  <div class="p-kartica p-vazna p-azuriranje" id="p-azuriranje">
     <h3>Ažuriranje aplikacije</h3>
     <p class="p-verzija">Instalirana verzija <b id="postavke-verzija"></b></p>
-    <button id="btn-provjeri-azuriranje" class="dugme" type="button">Provjeri ažuriranje</button>
+    <button id="btn-provjeri-azuriranje" class="dugme glavno" type="button">Provjeri ažuriranje</button>
     <p id="postavke-azur-status" class="red-info" role="status"></p>
     <button id="btn-instaliraj-azuriranje" class="dugme glavno" type="button" hidden>Instaliraj novu verziju</button>
     <p class="sitno">Ako provjera ne radi, ovo uvijek preuzima i instalira zadnju objavljenu verziju:</p>
@@ -35,19 +36,38 @@
     <p id="azur-preuzimanje" class="red-info" role="status"></p>
   </div>
 
-  <div id="postavke-admin" class="p-kartica p-admin" hidden>
+  <div id="postavke-admin" class="p-kartica p-vazna p-admin" hidden>
     <h3>Administracija</h3>
     <button id="btn-korisnici" class="dugme glavno p-admin-dugme" type="button"><span>Korisnici i odobrenja</span><span id="korisnici-znacka" class="p-znacka" hidden></span></button>
     <button id="btn-propisi" class="dugme" type="button">Propisi i spiskovi</button>
   </div>
 
+  <p class="p-oznaka">Lov i privatnost</p>
+  <div class="p-kartica p-vazna">
+    <h3>Lokacija u lovu</h3>
+    <button id="p-dijeli" class="dugme glavno" type="button" aria-pressed="true">Dijelim lokaciju</button>
+    <p class="sitno">Učesnici lova vide gdje si samo dok lov traje. Isključivanje briše tvoju zadnju poziciju sa servera.</p>
+    <p class="p-naslov-reda">Koliko često šaljem</p>
+    <div id="p-interval" class="segment" role="group" aria-label="Učestalost slanja"></div>
+  </div>
+
+  <p class="p-oznaka">Izgled i prikaz</p>
   <div class="p-kartica">
-    <h3>Veličina teksta</h3>
-    <p class="sitno">Veći tekst i veća dugmad u ekranima i meniju.</p>
+    <h3>Izgled</h3>
+    <p class="p-naslov-reda">Tema</p>
+    <div class="segment" role="group" aria-label="Tema">
+      <button type="button" data-tema-izbor="noc" aria-pressed="true">Noćni</button>
+      <button type="button" data-tema-izbor="dan" aria-pressed="false">Dnevni (jako sunce)</button>
+    </div>
+    <p class="p-naslov-reda">Veličina teksta <span class="sitno">veći tekst i dugmad u ekranima i meniju</span></p>
     <div id="p-velicina" class="segment" role="group" aria-label="Veličina teksta">
       <button type="button" data-velicina="normalno" aria-pressed="true">Normalno</button>
       <button type="button" data-velicina="veliko" aria-pressed="false">Veliko</button>
       <button type="button" data-velicina="najvece" aria-pressed="false">Najveće</button>
+    </div>
+    <div class="status-blok p-status-red">
+      <span class="sitno">Dnevno svjetlo</span>
+      <button id="svjetlo-chip" class="znacka znacka-dugme" type="button" hidden></button>
     </div>
   </div>
 
@@ -55,37 +75,15 @@
     <h3>Prikaz na karti — razmjera</h3>
     <p class="sitno">Slike, tragovi i tačke (opažanja, tačke interesa) se crtaju tek kad je karta uvećana do izabrane razmjere (manji broj = bliže). Moja pozicija, kolege i trag koji se snima vide se uvijek.</p>
     <div id="p-razmjer" class="segment p-razmjer" role="group" aria-label="Razmjera prikaza"></div>
-    <p class="sitno">Ograniči po razmjeri:</p>
+    <p class="p-naslov-reda">Ograniči po razmjeri</p>
     <div id="p-razmjer-vrste" class="segment p-razmjer" role="group" aria-label="Šta se ograničava po razmjeri"></div>
-  </div>
-
-  <div class="p-kartica">
-    <h3>Status</h3>
-    <div class="status-blok">
-      <span class="sitno">Dnevno svjetlo</span>
-      <button id="svjetlo-chip" class="znacka znacka-dugme" type="button" hidden></button>
-    </div>
-  </div>
-
-  <div class="p-kartica">
-    <h3>Izgled</h3>
-    <div class="segment" role="group" aria-label="Tema">
-      <button type="button" data-tema-izbor="noc" aria-pressed="true">Noćni</button>
-      <button type="button" data-tema-izbor="dan" aria-pressed="false">Dnevni (jako sunce)</button>
-    </div>
-  </div>
-
-  <div class="p-kartica">
-    <h3>Lokacija u lovu</h3>
-    <button id="p-dijeli" class="dugme glavno" type="button" aria-pressed="true">Dijelim lokaciju</button>
-    <p class="sitno">Učesnici lova vide gdje si samo dok lov traje. Isključivanje briše tvoju zadnju poziciju sa servera.</p>
-    <div id="p-interval" class="segment" role="group" aria-label="Učestalost slanja"></div>
   </div>
 
   </div>
 
   <div id="p-podaci" hidden>
-  <div class="p-kartica" id="p-pouzdanost">
+  <p class="p-oznaka">Pouzdanost</p>
+  <div class="p-kartica p-vazna" id="p-pouzdanost">
     <h3>Obavijesti i baterija</h3>
     <p class="sitno">Da poruke, SOS i komande lova stignu i da se trag snima bez prekida, dozvoli obavijesti i isključi optimizaciju baterije za ovu aplikaciju.</p>
     <ul id="pouzdanost-lista" class="spisak"></ul>
@@ -98,7 +96,7 @@
     </div>
   </div>
 
-  <div class="p-kartica" id="p-spremnost">
+  <div class="p-kartica p-vazna" id="p-spremnost">
     <h3>Spremnost za rad bez interneta</h3>
     <dl class="tabela-info p-spremnost">
       <dt>Veza</dt><dd id="sp-veza">—</dd>
@@ -113,6 +111,7 @@
     <p class="sitno">Podaci koje unosiš ostaju na telefonu i šalju se na server kad ima veze. Za kartu bez interneta preuzmi područje u Meni → Karte i offline.</p>
   </div>
 
+  <p class="p-oznaka">Podaci</p>
   <div class="p-kartica">
     <h3>Podaci i slanje</h3>
     <p id="postavke-red" class="red-info"></p>
@@ -135,27 +134,33 @@
   </div>
 
   <div id="p-nalog" hidden>
+  <p class="p-oznaka">Moj nalog</p>
   <div class="p-kartica">
     <h3>Nalog</h3>
     <p id="postavke-nalog" class="red-info"></p>
     <p class="red-info">Veza sa serverom: <b id="postavke-server"></b></p>
-    <p id="postavke-odjava-upozorenje" class="sitno" hidden></p>
-    <h3>Ime i prezime</h3>
+    <h4 class="p-pod">Ime i prezime</h4>
     <label>Ime<input id="moje-ime" maxlength="40" autocomplete="off"></label>
     <label>Prezime<input id="moje-prezime" maxlength="40" autocomplete="off"></label>
     <button id="btn-ime-promijeni" class="dugme" type="button">Spremi ime i prezime</button>
     <p id="ime-status" class="sitno" role="status">Poslije promjene se prijavljuješ novim imenom i prezimenom (PIN ostaje isti).</p>
-    <h3>Promjena PIN-a</h3>
+    <h4 class="p-pod">Promjena PIN-a</h4>
     <label>Novi PIN (6 do 8 cifara)<input id="novi-pin" inputmode="numeric" maxlength="8" autocomplete="off"></label>
     <button id="btn-pin-promijeni" class="dugme" type="button">Promijeni PIN</button>
     <p id="pin-status" class="sitno" role="status"></p>
-    <button id="btn-postavke-odjava" class="dugme" type="button">Odjava</button>
   </div>
 
+  <p class="p-oznaka">Pomoć</p>
   <div class="p-kartica">
     <h3>O aplikaciji</h3>
     <p class="red-info">Lovačko društvo "Grmeč"</p>
     <button id="btn-upute" class="dugme glavno" type="button">Upute za korištenje</button>
+  </div>
+
+  <div class="p-kartica p-opasna">
+    <h3>Odjava</h3>
+    <p id="postavke-odjava-upozorenje" class="sitno" hidden></p>
+    <button id="btn-postavke-odjava" class="dugme" type="button">Odjava</button>
   </div>
   </div>
 
