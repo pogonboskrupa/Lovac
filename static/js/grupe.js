@@ -29,6 +29,23 @@ export function groupedIds(grupe = [], clanovi = []) {
   return out;
 }
 
+// Ko je vezan za DRUGU sekciju (odobren član, lovovođa sekcije ili grupovođa grupe u njoj): takav se ne nudi u izborniku za ovu sekciju
+// ni njene grupe dok ga se ne razriješi (ukloni iz te sekcije / skine mu ulogu). ctx = { clanovi, grupe, sekcije }.
+export function elsewhereIds(sekcijaId, ctx = {}) {
+  const out = new Set();
+  for (const c of ctx.clanovi || []) if (c.status === 'odobren' && c.sekcija_id !== sekcijaId) out.add(c.korisnik_id);
+  for (const x of ctx.sekcije || []) if (x.aktivno !== false && x.id !== sekcijaId && x.grupovodja_id) out.add(x.grupovodja_id);
+  for (const g of ctx.grupe || []) if (g.sekcija_id !== sekcijaId && g.grupovodja_id) out.add(g.grupovodja_id);
+  out.delete(null); out.delete(undefined);
+  return out;
+}
+
+export function isElsewhere(userId, sekcijaId, ctx = {}) {
+  return (ctx.clanovi || []).some((c) => c.korisnik_id === userId && c.status === 'odobren' && c.sekcija_id !== sekcijaId)
+    || (ctx.sekcije || []).some((x) => x.aktivno !== false && x.id !== sekcijaId && x.grupovodja_id === userId)
+    || (ctx.grupe || []).some((g) => g.sekcija_id !== sekcijaId && g.grupovodja_id === userId);
+}
+
 // Odobreni članovi sekcije koji nisu ni u jednoj (postojećoj) grupi; `izvan` = admin ih je sklonio iz pregleda (migracija 049).
 export function ungroupedMembers(sekcijaId, grupe = [], clanovi = [], nameOf = () => '', izvan = []) {
   const skip = new Set(izvan.map((x) => x.korisnik_id ?? x));
@@ -41,8 +58,8 @@ export function ungroupedMembers(sekcijaId, grupe = [], clanovi = [], nameOf = (
 }
 
 // Ko može postati grupovođa nove grupe: odobreni član sekcije koji već ne vodi grupu u njoj.
-export function groupLeaderCandidates(sekcijaId, grupe = [], clanovi = [], nameOf = () => '', izvan = []) {
-  const skip = new Set([...groupedIds(grupe, clanovi), ...izvan.map((x) => x.korisnik_id ?? x)]);
+export function groupLeaderCandidates(sekcijaId, grupe = [], clanovi = [], nameOf = () => '', izvan = [], sekcije = []) {
+  const skip = new Set([...groupedIds(grupe, clanovi), ...elsewhereIds(sekcijaId, { clanovi, grupe, sekcije }), ...izvan.map((x) => x.korisnik_id ?? x)]);
   return clanovi.filter((c) => c.sekcija_id === sekcijaId && c.status === 'odobren' && !skip.has(c.korisnik_id))
     .map((c) => ({ id: c.korisnik_id, ime: nameOf(c.korisnik_id) }))
     .sort((a, b) => a.ime.localeCompare(b.ime, 'bs'));

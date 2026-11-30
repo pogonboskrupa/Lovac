@@ -110,8 +110,9 @@ test('ciljevi: premještanje bez sekcija gdje već jesi, imenovanje pokazuje tre
   assert.deepEqual(sectionTargets('l1', DATA).map((t) => t.id), ['s2']); // s1 već član, s3 neaktivna
   assert.deepEqual(sectionTargets('b1', DATA).map((t) => t.id), ['s1', 's2']);
   const lt = leaderTargets('l1', USERS, DATA);
-  assert.deepEqual(lt.map((t) => [t.id, t.trenutni]), [['s1', 'g1 P'], ['s2', '']]);
-  assert.deepEqual(leaderTargets('g1', USERS, DATA).map((t) => t.id), ['s2']); // s1 već vodi
+  assert.deepEqual(lt.map((t) => [t.id, t.trenutni]), [['s1', 'g1 P']]); // član s1 ne može voditi s2 dok ga se ne razriješi
+  assert.deepEqual(leaderTargets('b1', USERS, DATA).map((t) => [t.id, t.trenutni]), [['s1', 'g1 P'], ['s2', '']]);
+  assert.deepEqual(leaderTargets('g1', USERS, DATA).map((t) => t.id), []); // s1 već vodi, a za s2 bi prvo trebalo razriješiti s1
   assert.deepEqual(keeperTargets('k1', DATA).map((t) => t.id), ['r1']);
   assert.deepEqual(keeperTargets('b1', DATA).map((t) => t.id), ['r1', 'r2']);
 });

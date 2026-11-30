@@ -2,6 +2,7 @@
 // (odobren, probni_do, is_admin), nikad iz imena.
 
 import { matchesQuery } from './pretraga.js';
+import { isElsewhere } from './grupe.js';
 
 // 'ceka' = nije odobren i nema probnog perioda (treba odluku), 'probni' = radi u probnom periodu, 'odobren', 'admin'.
 export function userState(u, now = Date.now()) {
@@ -87,6 +88,18 @@ export function roleInfo(userId, data = {}) {
 
 // Sekcije u koje se korisnik može premjestiti/dodati: aktivne i one u kojima već nema red (član ili zahtjev).
 export function sectionTargets(userId, data = {}) {
+  return sectionTargetsAll(userId, data);
+}
+
+// "Dodaj u sekciju": samo lovac koji NIJE odobren član ni vođa nijedne sekcije (prvo ga treba razriješiti ili premjestiti).
+export function addTargets(userId, data = {}) {
+  const vezan = (data.clanovi || []).some((c) => c.korisnik_id === userId && c.status === 'odobren')
+    || (data.sekcije || []).some((s) => s.aktivno !== false && s.grupovodja_id === userId)
+    || (data.grupe || []).some((g) => g.grupovodja_id === userId);
+  return vezan ? [] : sectionTargetsAll(userId, data);
+}
+
+function sectionTargetsAll(userId, data = {}) {
   const has = new Set((data.clanovi || []).filter((c) => c.korisnik_id === userId).map((c) => c.sekcija_id));
   const reviri = data.reviri || [];
   return (data.sekcije || []).filter((s) => s.aktivno !== false && !has.has(s.id))
@@ -97,7 +110,9 @@ export function sectionTargets(userId, data = {}) {
 // Sekcije u kojima korisnik još NIJE lovovođa sekcije (imenovanje zamjenjuje postojećeg, pa se vidi ko je trenutni).
 export function leaderTargets(userId, users = [], data = {}) {
   const name = (id) => { const u = users.find((x) => x.id === id); return u ? `${u.ime} ${u.prezime}` : ''; };
-  return (data.sekcije || []).filter((s) => s.aktivno !== false && s.grupovodja_id !== userId)
+  // Lovovođa sekcije može biti samo član te sekcije ili lovac bez ičega drugog: ko je vezan za drugu sekciju
+  // (član, lovovođa, grupovođa), tek kad ga se tamo razriješi.
+  return (data.sekcije || []).filter((s) => s.aktivno !== false && s.grupovodja_id !== userId && !isElsewhere(userId, s.id, data))
     .map((s) => ({ id: s.id, tekst: sekcijaTekst(s, data), trenutni: s.grupovodja_id ? name(s.grupovodja_id) || 'drugi lovac' : '' }))
     .sort((a, b) => a.tekst.localeCompare(b.tekst, 'bs'));
 }

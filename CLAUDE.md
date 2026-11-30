@@ -962,3 +962,6 @@ PGHOST=... PGUSER=... PGDATABASE=... bash scripts/sql-test.sh   # migracije 2x (
 
 **Probni korisnik se nije crtao (v2.1.9)**
 - Uzrok "Čekaju (1), a lista pokazuje sve": `admin-render.js` je zvao `trialLeftText` bez uvoza, pa je kartica korisnika u probnom periodu bacala grešku, `draw()` je pucao prije ispisa liste i ostajala je zatečena lista. Test "korisnik u probnom periodu se vidi u Čekaju". Pravilo: funkcija izdvojena u novi modul mora uvesti SVE što koristi (puni e2e bi to našao tek sa korisnikom u probnom periodu).
+
+**Dodjela uloga: članovi drugih sekcija se ne nude (v2.2.0, bez migracije)**
+- Odluka vlasnika: u izbornicima za sekciju i grupu (Korisnici i odobrenja, Struktura LD Grmeč, tab sekcije) ne nudi se lovac vezan za DRUGU sekciju (odobren član, lovovođa sekcije ili grupovođa grupe u njoj) dok ga se tamo ne razriješi. `grupe.js elsewhereIds/isElsewhere` se primjenjuju u `ldCandidates` (uloge sekcije/grupe, nova grupa), `groupAddable`, `groupLeaderChoices`, `groupLeaderCandidates`, `leaderTargets` (Postavi za lovovođu sekcije), `addTargets` ("Dodaj u sekciju" samo za lovca bez odobrenog članstva; Premjesti ostaje put) i metu "Grupovođa grupe". Uloge društva i revira se ne ograničavaju. Server to ne provodi (nema migracije): pravilo je u izboru.

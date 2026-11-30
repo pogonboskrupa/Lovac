@@ -6,7 +6,8 @@ import { initialsOf } from './lokacija.js';
 import { profileRoles } from './profil.js';
 import { requestFor, requestLine } from './grupovodja-zahtjev.js';
 import { onlineText, versionText, versionState, latestKnown } from './aktivnost.js';
-import { userState, STATE_LABELS, sectionLines, approvableRequests, approveLabel, registeredText, roleInfo, sectionTargets, leaderTargets, rolesText } from './korisnici-pregled.js';
+import { userState, STATE_LABELS, sectionLines, approvableRequests, approveLabel, registeredText, roleInfo, sectionTargets, addTargets, leaderTargets, rolesText } from './korisnici-pregled.js';
+import { isElsewhere } from './grupe.js';
 import { trialLeftText } from './probni.js';
 import { drustvoSlot, revirVodjaTargets, ULOGA_LOVOCUVAR, ULOGA_LOVOVODJA_DRUSTVA, ULOGA_PREDSJEDNIK } from './hijerarhija.js';
 
@@ -24,6 +25,7 @@ const select = (uid, ime, placeholder, options, label) => {
 function sectionsBlock(u, info, data) {
   const rows = [...info.clan.map((c) => ({ ...c, status: 'odobren' })), ...info.traze.map((c) => ({ ...c, status: 'ceka' }))];
   const targets = sectionTargets(u.id, data);
+  const addable = addTargets(u.id, data);
   const list = rows.map((m) => `
     <div class="kor-sek" data-sid="${escapeHtml(m.id)}" data-status="${m.status}">
       <div class="kor-sek-ime"><b>${escapeHtml(m.tekst)}</b>
@@ -34,12 +36,12 @@ function sectionsBlock(u, info, data) {
         <button type="button" class="dugme" data-akcija="ukloni-sek" data-dvaput="Dodirni ponovo — ${m.status === 'ceka' ? 'odbija zahtjev' : 'uklanja iz sekcije'}">${m.status === 'ceka' ? 'Odbij' : 'Ukloni'}</button>
       </div>
     </div>`).join('');
-  const add = u.odobren && targets.length ? `
+  const add = u.odobren && addable.length ? `
     <div class="kor-sek kor-sek-dodaj">
       <div class="kor-sek-ime"><b>Dodaj u sekciju</b></div>
-      <div class="kor-sek-akcije">${select(u.id, 'dodaj', 'Izaberi sekciju…', targets, `Dodaj ${u.ime} u sekciju`)}
+      <div class="kor-sek-akcije">${select(u.id, 'dodaj', 'Izaberi sekciju…', addable, `Dodaj ${u.ime} u sekciju`)}
         <button type="button" class="dugme" data-akcija="dodaj-sek">Dodaj</button></div>
-    </div>` : '';
+    </div>` : (u.odobren && rows.some((r) => r.status === 'odobren') ? '<p class="sitno">Za dodavanje u drugu sekciju prvo ga ukloni iz ove ili koristi Premjesti.</p>' : '');
   return `<h4 class="kor-podnaslov">Sekcije</h4>${list || '<p class="sitno">Nije član nijedne sekcije.</p>'}${add}`;
 }
 
@@ -62,7 +64,7 @@ function grupaGrupa(u, data) {
   const vodi = (data.grupe || []).filter((g) => g.grupovodja_id === u.id);
   const mete = (data.sekcije || []).filter((sek) => sek.aktivno !== false
     && (data.clanovi || []).some((c) => c.sekcija_id === sek.id && c.korisnik_id === u.id && c.status === 'odobren')
-    && !vodi.some((g) => g.sekcija_id === sek.id)).map((sek) => ({ id: sek.id, tekst: sek.naziv }));
+    && !vodi.some((g) => g.sekcija_id === sek.id) && !isElsewhere(u.id, sek.id, data)).map((sek) => ({ id: sek.id, tekst: sek.naziv }));
   const chips = vodi.map((g) => `<span class="kor-uloga-red" data-gid="${escapeHtml(g.id)}"><span>${escapeHtml(naziv(g.sekcija_id))}</span>
     <button type="button" class="dugme" data-akcija="gg-skini" data-dvaput="Dodirni ponovo — uklanja grupu (lovci ostaju bez grupe)">Skini</button></span>`).join('');
   return `<div class="kor-uloga-grupa" data-grupa="gg"><b>Grupovođa grupe</b><span class="sitno">Grupa nema naziv; vodi je grupovođa. Mora biti član sekcije.</span>

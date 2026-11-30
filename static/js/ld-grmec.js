@@ -1,6 +1,6 @@
 // Tab "LD Grmeč" (čista logika): ko je ko u udruženju — predsjednik, lovočuvari, lovovođa udruženja, lovovođe revira,
 // lovovođe sekcija i grupovođe. Podaci su iz keša sekcija (`cachedSekcije`); server (RLS) odlučuje šta ko smije vidjeti.
-import { groupedIds } from './grupe.js';
+import { groupedIds, elsewhereIds } from './grupe.js';
 import { MAX_LOVOCUVARA } from './hijerarhija.js';
 
 // Tab vide rukovodioci: admin, predsjednik, lovočuvari, lovovođe (udruženja, revira, sekcije). Uloga se nikad ne izvodi iz imena.
@@ -91,10 +91,11 @@ export function ldCandidates(meta, ctx = {}, users = [], nameOf = () => '', popu
   let ids;
   if (popuna === 'grupa') {
     const vode = new Set((ctx.grupe || []).filter((g) => g.sekcija_id === meta.sekcijaId).map((g) => g.grupovodja_id));
-    const zauzeti = new Set([...roleHolders(ctx), ...groupedIds(ctx.grupe, ctx.clanovi), ...(ctx.izvanPregleda || []).map((x) => x.korisnik_id)]);
+    const zauzeti = new Set([...roleHolders(ctx), ...elsewhereIds(meta.sekcijaId, ctx), ...groupedIds(ctx.grupe, ctx.clanovi), ...(ctx.izvanPregleda || []).map((x) => x.korisnik_id)]);
     ids = (ctx.clanovi || []).filter((c) => c.sekcija_id === meta.sekcijaId && c.status === 'odobren' && !vode.has(c.korisnik_id) && !zauzeti.has(c.korisnik_id)).map((c) => c.korisnik_id);
   } else {
-    const drzi = new Set([meta.korisnikId, ...roleHolders(ctx), ...(ctx.izvanPregleda || []).map((x) => x.korisnik_id)]);
+    const drugdje = meta.sekcijaId ? elsewhereIds(meta.sekcijaId, ctx) : []; // uloga u sekciji/grupi: ne nude se članovi drugih sekcija
+    const drzi = new Set([meta.korisnikId, ...roleHolders(ctx), ...drugdje, ...(ctx.izvanPregleda || []).map((x) => x.korisnik_id)]);
     ids = users.filter((u) => u.odobren !== false && !drzi.has(u.id)).map((u) => u.id);
   }
   return [...new Set(ids)].filter((id) => ime(id)).map((id) => ({ id, ime: ime(id) })).sort(byName2);
@@ -108,7 +109,7 @@ export function groupLeaderChoices(sekcijaId, grupaId, ctx = {}, nameOf = () => 
   const vode = new Set(grupe.filter((g) => g.id !== grupaId).map((g) => g.grupovodja_id));
   const trenutni = grupe.find((g) => g.id === grupaId)?.grupovodja_id;
   const ids = new Set(grupe.map((g) => g.id));
-  const skriveni = new Set((ctx.izvanPregleda || []).map((x) => x.korisnik_id));
+  const skriveni = new Set([...(ctx.izvanPregleda || []).map((x) => x.korisnik_id), ...elsewhereIds(sekcijaId, ctx)]);
   return (ctx.clanovi || [])
     .filter((c) => c.sekcija_id === sekcijaId && c.status === 'odobren' && c.korisnik_id !== trenutni && !vode.has(c.korisnik_id) && !skriveni.has(c.korisnik_id)
       && (c.grupa_id === grupaId || !c.grupa_id || !ids.has(c.grupa_id)))
@@ -134,7 +135,7 @@ export function groupAddable(sekcijaId, ctx = {}, nameOf = () => '') {
   const ids = new Set(gs.map((g) => g.id));
   const vode = new Set(gs.map((g) => g.grupovodja_id)); // grupovođa već vodi grupu: ne nudi se za dodavanje u grupu
   // ko je već u grupi bilo koje sekcije ili je sklonjen iz pregleda, ne nudi se
-  const skip = new Set([...groupedIds(ctx.grupe, ctx.clanovi), ...(ctx.izvanPregleda || []).map((x) => x.korisnik_id)]);
+  const skip = new Set([...groupedIds(ctx.grupe, ctx.clanovi), ...elsewhereIds(sekcijaId, ctx), ...(ctx.izvanPregleda || []).map((x) => x.korisnik_id)]);
   return (ctx.clanovi || []).filter((c) => c.sekcija_id === sekcijaId && c.status === 'odobren' && !ids.has(c.grupa_id) && !vode.has(c.korisnik_id) && !skip.has(c.korisnik_id))
     .map((c) => ({ id: c.korisnik_id, ime: nameOf(c.korisnik_id) })).filter((x) => x.ime)
     .sort((a, b) => String(a.ime).localeCompare(String(b.ime), 'bs'));

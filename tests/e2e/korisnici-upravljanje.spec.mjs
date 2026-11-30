@@ -171,7 +171,7 @@ test('ukloni iz sekcije drugim dodirom; dodaj u sekciju; odbij zahtjev', async (
 
 test('imenuj lovovođu sekcije (pokazuje koga zamjenjuje) i skini ga', async ({ page }) => {
   const { zahtjevi, db } = await setup(page);
-  const l = await otvori(page, 'l1');
+  const l = await otvori(page, 'b1');
   // podaci o sekcijama stižu u pozadini: bez njih kartica nema izbor sekcije (čekamo, ne pogađamo)
   await expect(l.locator('select[data-izbor="gv"]')).toBeAttached();
   const opcije = await l.locator('select[data-izbor="gv"] option').allTextContents();
@@ -182,16 +182,16 @@ test('imenuj lovovođu sekcije (pokazuje koga zamjenjuje) i skini ga', async ({ 
   await l.locator('select[data-izbor="gv"]').selectOption('s2');
   await l.locator('[data-akcija="gv-postavi"]').click();
   await expect.poll(() => zahtjevi.length).toBe(1);
-  expect(zahtjevi[0]).toMatchObject({ metoda: 'PATCH', table: 'sekcije', filter: { id: 's2' }, body: { grupovodja_id: 'l1' } });
-  await expect(kartica(page, 'l1')).toContainText('Lovovođa sekcije · Krupa 2');
+  expect(zahtjevi[0]).toMatchObject({ metoda: 'PATCH', table: 'sekcije', filter: { id: 's2' }, body: { grupovodja_id: 'b1' } });
+  await expect(kartica(page, 'b1')).toContainText('Lovovođa sekcije · Krupa 2');
   // skidanje traži drugi dodir i skida SAMO tog korisnika (filter grupovodja_id)
-  const l2 = await kartica(page, 'l1');
+  const l2 = await kartica(page, 'b1');
   await l2.locator('[data-grupa="gv"] [data-akcija="gv-skini"]').click();
   await page.waitForTimeout(200);
   expect(zahtjevi).toHaveLength(1);
   await l2.locator('[data-grupa="gv"] [data-akcija="gv-skini"]').click();
   await expect.poll(() => zahtjevi.length).toBe(2);
-  expect(zahtjevi[1]).toMatchObject({ metoda: 'PATCH', table: 'sekcije', filter: { id: 's2', grupovodja_id: 'l1' }, body: { grupovodja_id: null } });
+  expect(zahtjevi[1]).toMatchObject({ metoda: 'PATCH', table: 'sekcije', filter: { id: 's2', grupovodja_id: 'b1' }, body: { grupovodja_id: null } });
   expect(db.sekcije.find((s) => s.id === 's2').grupovodja_id).toBeNull();
 });
 
@@ -234,10 +234,10 @@ test('neodobren nalog nema uloga; admin sebi ne mijenja uloge; izbor u listi ne 
   await expect(n.locator('[data-akcija="gv-postavi"]')).toHaveCount(0);
   await expect(kartica(page, 'a1').locator('[data-grupa]')).toHaveCount(0);
   // izbor u padajućoj listi preživi ponovno crtanje (pretraga ponovo crta listu)
-  const l = await otvori(page, 'l1');
+  const l = await otvori(page, 'b1');
   await l.locator('select[data-izbor="gv"]').selectOption('s3');
-  await page.fill('#kor-trazi', 'lovro');
-  await expect(kartica(page, 'l1').locator('select[data-izbor="gv"]')).toHaveValue('s3');
+  await page.fill('#kor-trazi', 'bruno');
+  await expect(kartica(page, 'b1').locator('select[data-izbor="gv"]')).toHaveValue('s3');
 });
 
 test('Novi korisnik iz ekrana Korisnici: nalog u sekciju + odmah uloga lovovođe sekcije; uloga Grupovođa grupe u Uloge', async ({ page }) => {

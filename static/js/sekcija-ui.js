@@ -264,7 +264,7 @@ export function initSekcijaEkran(L, map) {
     $('sk-grupe').innerHTML = groupsHtml({
       groups, manage: manageG, myId: me()?.id, pregled: groupOverview(ctx, lovovi, s.id, memberName),
       ungrouped: ungroupedMembers(s.id, ctx.grupe, ctx.clanovi, memberName, ctx.izvanPregleda),
-      candidates: groupLeaderCandidates(s.id, ctx.grupe, ctx.clanovi, memberName, ctx.izvanPregleda),
+      candidates: groupLeaderCandidates(s.id, ctx.grupe, ctx.clanovi, memberName, ctx.izvanPregleda, ctx.sekcije),
       assignable: assignableGroups(groups, { manage: manageG, myId: me()?.id }),
     });
     $('sk-grupe-broj').textContent = groups.length ? `(${groups.length})` : '';
