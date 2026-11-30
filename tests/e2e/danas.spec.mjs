@@ -24,6 +24,7 @@ async function setup(page, { hang = false, admin = false, snijeg = [] } = {}) {
   await page.route(/lazni\.supabase\.test\/rest\/v1\/(\w+)/, async (route) => {
     if (hang) return new Promise(() => {});
     const table = /rest\/v1\/(\w+)/.exec(route.request().url())[1];
+    if (route.request().method() === 'HEAD') return route.fulfill({ status: 200, headers: { 'content-range': '*/0', 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range' }, body: '' });
     if (route.request().method() !== 'GET') {
       sent.push({ table, method: route.request().method(), body: route.request().postDataJSON(), url: route.request().url() });
       return route.fulfill({ status: 201, body: '' });
