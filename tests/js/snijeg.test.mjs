@@ -59,3 +59,14 @@ test('changeText', () => {
   assert.equal(changeText({ promjena24: -3, pasce24: 0, palo24: 0 }), '−3 cm u 24 h');
   assert.equal(changeText({ promjena24: 0, pasce24: null, palo24: null }), 'bez promjene u 24 h');
 });
+
+import { pointSnowLines } from '../../static/js/snijeg.js';
+
+test('pointSnowLines: kartica izabrane tačke', () => {
+  assert.deepEqual(pointSnowLines(null, null), ['Podatak o snijegu za ovu tačku nije dostupan.']);
+  const r = { cm: 35, promjena24: 5, pasce24: 0, palo24: 0 };
+  const l = pointSnowLines(r, snowVerdict(35, [{ vrsta_kod: null, visina_cm: 30 }]));
+  assert.equal(l[0], 'Snijeg: 35 cm');
+  assert.match(l.at(-1), /iznad granice/);
+  assert.match(pointSnowLines(r, snowVerdict(35, []))[2], /nije unio administrator/);
+});

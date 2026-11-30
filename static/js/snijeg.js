@@ -64,3 +64,13 @@ export function changeText(r) {
 export function speciesLimits(rules) {
   return (rules || []).filter((r) => r.aktivno !== false && r.vrsta_kod && Number.isFinite(r.visina_cm));
 }
+
+// Tekst kartice za izabranu tačku na karti: cm, promjena, poređenje sa granicom administratora.
+export function pointSnowLines(reading, verdict) {
+  if (!reading) return ['Podatak o snijegu za ovu tačku nije dostupan.'];
+  const lines = [`Snijeg: ${reading.cm} cm`];
+  const change = changeText(reading);
+  if (change) lines.push(change);
+  lines.push(verdictText(verdict));
+  return lines;
+}

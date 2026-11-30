@@ -191,6 +191,36 @@ test('Vrijeme: snijeg u cm i poređenje sa granicom koju je unio administrator',
   await expect(page.locator('#vr-snijeg-granica')).toContainText('iznad granice (granica 30 cm, za 12 cm)');
 });
 
+test('Vrijeme: snijeg je na kraju taba, a "drugu lokaciju" biram dodirom na kartu i dobijem karticu za tu tačku', async ({ page }) => {
+  await setup(page, { snijeg: [{ id: 's1', vrsta_kod: null, visina_cm: 30, aktivno: true }] });
+  await openWeather(page, 0.42);
+  await expect(page.locator('#vr-snijeg-cm')).toHaveText('42 cm');
+  const zadnji = await page.evaluate(() => {
+    const tab = document.getElementById('danas-tab-vrijeme');
+    return tab.lastElementChild.id || tab.lastElementChild.className;
+  });
+  expect(zadnji).toBe('vr-snijeg');
+  await page.locator('#btn-snijeg-lokacija').click();
+  await expect(page.locator('#danas')).toBeHidden();
+  await expect(page.locator('#snijeg-izbor')).toBeVisible();
+  await page.locator('#karta').click({ position: { x: 200, y: 300 } });
+  await expect(page.locator('#snijeg-izbor')).toBeHidden();
+  const popup = page.locator('.snijeg-popup');
+  await expect(popup).toContainText('Snijeg: 42 cm');
+  await expect(popup).toContainText('iznad granice');
+  await expect(popup).toContainText('WGS84');
+});
+
+test('Vrijeme: Odustani prekida biranje lokacije snijega', async ({ page }) => {
+  await setup(page);
+  await openWeather(page, 0.1);
+  await page.locator('#btn-snijeg-lokacija').click();
+  await page.locator('#btn-snijeg-odustani').click();
+  await expect(page.locator('#snijeg-izbor')).toBeHidden();
+  await page.locator('#karta').click({ position: { x: 200, y: 300 } });
+  await expect(page.locator('.snijeg-popup')).toHaveCount(0);
+});
+
 test('Vrijeme: bez granice administratora aplikacija ne pretpostavlja nikakvu', async ({ page }) => {
   await setup(page);
   await openWeather(page, 0.1);

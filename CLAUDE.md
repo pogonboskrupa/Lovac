@@ -935,3 +935,6 @@ PGHOST=... PGUSER=... PGDATABASE=... bash scripts/sql-test.sh   # migracije 2x (
 
 **Markeri lovaca manji kad je lovaca više (v2.1.1, bez migracije)**
 - Odluka vlasnika: jedan lovac ostaje pune veličine, a sa svakim sljedećim znak je 4 % manji, do 30 % manji pri 8 i više lovaca (`marker-velicina.js markerDiameter`; prije je smanjenje počinjalo tek od 9. lovca). Razmjera i dalje ide kroz zoom faktor, pa su na široko udaljenoj karti znakovi manji, a grupisanje (`clusterMembers`) računa sa novim prečnikom.
+
+**Snijeg na kraju taba i na izabranoj tački (v2.1.2, bez migracije)**
+- Kartica "Snijeg" je ZADNJA u tabu Vrijeme i vjetar (iza "Po satima"). Dugme `#btn-snijeg-lokacija` zatvara ekran, pokaže traku `#snijeg-izbor` ("Dodirni kartu…", `Odustani`, Nazad također prekida) i prvi dodir na kartu otvara popup `.snijeg-popup` sa snijegom baš za tu tačku (`windFor(lat, lon, { needWeather: true })`, keš po ćeliji 0,05°; bez veze i bez keša piše da nema podataka). Tekst gradi čista `snijeg.js pointSnowLines`. Bez veze isti zahtjev ne ide mrežom ako je ćelija u kešu.

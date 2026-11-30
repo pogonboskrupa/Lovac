@@ -7,9 +7,9 @@ import { pickRule, huntingWindow, huntingStatus, formatCountdown, seasonStatus, 
 import { getSpisak, getSpisakAll, lookupNaziv } from './spiskovi.js';
 import { currentFix } from './gps.js';
 import { windFor } from './vjetar-ui.js';
-import { snowReading, snowVerdict, verdictText, changeText, speciesLimits } from './snijeg.js';
+import { snowReading, snowVerdict, verdictText, changeText, speciesLimits, pointSnowLines } from './snijeg.js';
 import { ageText, formatWind } from './vjetar.js';
-import { compassName } from './geo.js';
+import { compassName, formatCoordMode } from './geo.js';
 import { weatherLabel, currentHour, hoursOfDay, daySummary, windStrength, windBlowsTo } from './vrijeme.js';
 import { registerBackHandler, escapeHtml } from './ui.js';
 
@@ -238,6 +238,44 @@ export function initDanas(map) {
     setTab('svjetlo');
     panel.hidden = false;
   };
+
+  // Snijeg na izabranoj tački: ekran se zatvori, dodir na kartu otvara karticu sa podacima baš za to mjesto.
+  const bar = $('snijeg-izbor');
+  let picking = false;
+  const stopPicking = () => {
+    picking = false;
+    bar.hidden = true;
+    map.off('click', onPick);
+  };
+  async function onPick(e) {
+    stopPicking();
+    const { lat, lng } = e.latlng;
+    const popup = L.popup({ maxWidth: 280, autoPanPaddingTopLeft: [12, 140] }).setLatLng(e.latlng).setContent('Učitavam snijeg…');
+    map.openPopup(popup);
+    const { fc, error } = await windFor(lat, lng, { needWeather: true });
+    const reading = snowReading(fc, Date.now());
+    const rules = await getSpisakAll('snijeg_granica');
+    const lines = pointSnowLines(reading, reading ? snowVerdict(reading.cm, rules) : null);
+    const el = document.createElement('div');
+    el.className = 'snijeg-popup';
+    el.innerHTML = `<b>${escapeHtml(lines[0])}</b>${lines.slice(1).map((l) => `<p>${escapeHtml(l)}</p>`).join('')}
+      <p class="sitno">${escapeHtml(((c) => `${c.oznaka} ${c.tekst}`)(formatCoordMode('wgs', lat, lng)))}</p>
+      <p class="sitno">${fc ? escapeHtml(ageText(fc.preuzeto)) : `Nema podataka${error ? ' (nema veze)' : ''}. Potreban je internet.`}</p>
+      <p class="sitno">Procjena iz prognoze, ne mjerenje na terenu. Ne zamjenjuje propise ni odluku društva.</p>`;
+    popup.setContent(el);
+  }
+  $('btn-snijeg-lokacija').addEventListener('click', () => {
+    panel.hidden = true;
+    picking = true;
+    bar.hidden = false;
+    map.on('click', onPick);
+  });
+  $('btn-snijeg-odustani').addEventListener('click', stopPicking);
+  registerBackHandler(() => {
+    if (!picking) return false;
+    stopPicking();
+    return true;
+  });
 
   $('btn-danas').addEventListener('click', open);
   chip.addEventListener('click', open);

@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="static/libs/leaflet/leaflet.css">
 <link rel="stylesheet" href="static/css/app.css">
 <script>
-  const APP_VER = 'v2.1.1';
+  const APP_VER = 'v2.1.2';
   window.APP_VER = APP_VER;
 </script>
 </head>
@@ -143,6 +143,10 @@
     <button id="lovno-chip" class="lovno-chip" type="button" hidden></button>
   </div>
   <button id="btn-ist-izlaz" type="button" class="istrazivac-izlaz" hidden>Izađi iz 3D</button>
+  <div id="snijeg-izbor" class="mjesto-traka snijeg-izbor" role="dialog" aria-labelledby="snijeg-izbor-naslov" hidden>
+    <b id="snijeg-izbor-naslov">Dodirni kartu na mjestu gdje želiš provjeriti snijeg</b>
+    <div class="red-dugmadi"><button type="button" id="btn-snijeg-odustani" class="dugme">Odustani</button></div>
+  </div>
   <div id="mjesto-nisan" class="mjesto-nisan" aria-hidden="true" hidden></div>
   <div id="mjesto-traka" class="mjesto-traka" role="dialog" aria-labelledby="mjesto-traka-naslov" hidden>
     <b id="mjesto-traka-naslov">Pomjeri kartu: križ je na mjestu koje imenuješ</b>

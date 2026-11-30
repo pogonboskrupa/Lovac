@@ -2082,3 +2082,7 @@ button:is([id*="-zatvori"], [data-akcija="obrisi"], [data-akcija^="ukloni"], [da
 .vr-snijeg[data-stanje="ispod"] { border-left-color: var(--teren, #0f766e); }
 .vr-snijeg h3 { margin: 0 0 4px; }
 .vr-snijeg-glavno b { font-size: 1.8rem; }
+
+.snijeg-izbor[hidden] { display: none; }
+.snijeg-popup p { margin: 4px 0; }
+.snijeg-popup b { font-size: 1.1rem; }

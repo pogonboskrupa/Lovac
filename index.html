@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="static/libs/leaflet/leaflet.css">
 <link rel="stylesheet" href="static/css/app.css">
 <script>
-  const APP_VER = 'v2.1.1';
+  const APP_VER = 'v2.1.2';
   window.APP_VER = APP_VER;
 </script>
 </head>
@@ -143,6 +143,10 @@
     <button id="lovno-chip" class="lovno-chip" type="button" hidden></button>
   </div>
   <button id="btn-ist-izlaz" type="button" class="istrazivac-izlaz" hidden>Izađi iz 3D</button>
+  <div id="snijeg-izbor" class="mjesto-traka snijeg-izbor" role="dialog" aria-labelledby="snijeg-izbor-naslov" hidden>
+    <b id="snijeg-izbor-naslov">Dodirni kartu na mjestu gdje želiš provjeriti snijeg</b>
+    <div class="red-dugmadi"><button type="button" id="btn-snijeg-odustani" class="dugme">Odustani</button></div>
+  </div>
   <div id="mjesto-nisan" class="mjesto-nisan" aria-hidden="true" hidden></div>
   <div id="mjesto-traka" class="mjesto-traka" role="dialog" aria-labelledby="mjesto-traka-naslov" hidden>
     <b id="mjesto-traka-naslov">Pomjeri kartu: križ je na mjestu koje imenuješ</b>
@@ -1188,16 +1192,18 @@
         <p id="vr-vjetar" class="vr-vjetar-tekst"></p>
       </div>
     </div>
+    <h3>Po satima</h3>
+    <ul id="vr-sati" class="vr-sati"></ul>
+    <p id="vr-stanje" class="sitno" role="status"></p>
     <div id="vr-snijeg" class="vr-kartica vr-snijeg" data-stanje="nema">
       <h3>Snijeg</h3>
       <p class="vr-snijeg-glavno"><b id="vr-snijeg-cm">—</b> <span id="vr-snijeg-promjena" class="sitno"></span></p>
       <p id="vr-snijeg-granica" class="sitno"></p>
       <ul id="vr-snijeg-vrste" class="zbir"></ul>
+      <button type="button" id="btn-snijeg-lokacija" class="dugme glavno">Provjeri snijeg na drugoj lokaciji</button>
+      <p id="snijeg-lok-status" class="sitno" role="status"></p>
       <p class="sitno">Procjena iz prognoze za mjesto računanja, ne mjerenje na terenu: na većoj nadmorskoj visini snijega može biti više. Granicu unosi administrator; aplikacija ne odlučuje o lovostaju, važe propisi i odluka društva.</p>
     </div>
-    <h3>Po satima</h3>
-    <ul id="vr-sati" class="vr-sati"></ul>
-    <p id="vr-stanje" class="sitno" role="status"></p>
   </div>
   <p class="sitno">Lovostaj i lovno vrijeme unosi administrator društva. Aplikacija ne zamjenjuje važeće propise, odluke društva ni lovočuvara.</p>
 </section>
