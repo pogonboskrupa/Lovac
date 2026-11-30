@@ -4,6 +4,7 @@ import { getClient, cachedProfile, validatePin, renameUser } from './auth.js';
 import { registerBackHandler, wireTwoTap, escapeHtml, toast } from './ui.js';
 import { idbGet } from './db.js';
 import { saveSoft } from './storage.js';
+import { connectionQuality } from './net.js';
 import { usersOverview, filterUsers, filterCounts, reviewOrder, sectionLines, USER_FILTERS, pendingBadgeText, approvableRequests, rolesOverview, rolesText } from './korisnici-pregled.js';
 import { downloadSekcije } from './sekcije-ui.js';
 import { assignRole } from './uloge-dodjela.js';
@@ -45,6 +46,8 @@ async function loadUsers() {
 
 export function initAdmin() {
   document.addEventListener('korisnici:promjena', renderPendingBadge);
+  setTimeout(() => refreshPendingBadge(), 12000);
+  setInterval(() => refreshPendingBadge(), 5 * 60000);
   const panel = $('korisnici');
   const status = $('korisnici-status');
   let users = [];
@@ -110,6 +113,9 @@ export function initAdmin() {
     }
   };
 
+  // Otvoreno sa dugmeta: ako je značka tvrdila da neko čeka, a niko ne čeka, to se kaže (značka je bila zastarjela).
+  let pocetniFilter = false;
+
   const render = async ({ refresh = true } = {}) => {
     status.textContent = 'Učitavam…';
     try {
@@ -124,6 +130,12 @@ export function initAdmin() {
     saveSoft(CEKA_KEY, usersOverview(users).ceka + usersOverview(users).probni);
     saveSoft('lovac.korisnici.sazetak', usersOverview(users)); // prikazuje ga tab Struktura LD Grmeč
     document.dispatchEvent(new CustomEvent('korisnici:promjena'));
+    if (pocetniFilter) {
+      pocetniFilter = false;
+      if (usersOverview(users).ceka + usersOverview(users).probni === 0 && Number(localStorage.getItem('lovac.korisnici.stara') || 0) > 0) {
+        status.textContent = 'Trenutno niko ne čeka odobrenje (broj na dugmetu je bio zastario).';
+      }
+    }
     draw();
     // Zahtjevi za ulogu grupovođe (migracija 055) u pozadini: spisak se ne čeka na njih; bez tabele ili veze ostaje prazno.
     sb().from('zahtjevi_grupovodje').select('*').then(({ data: gvz, error: gvErr }) => {
@@ -321,6 +333,8 @@ export function initAdmin() {
   $('btn-korisnici').addEventListener('click', async () => {
     $('postavke').hidden = true;
     panel.hidden = false;
+    pocetniFilter = true;
+    try { localStorage.setItem('lovac.korisnici.stara', String(JSON.parse(localStorage.getItem(CEKA_KEY) || '0') || 0)); } catch { /* nije bitno */ }
     await render();
   });
   $('btn-korisnici-zatvori').addEventListener('click', () => { panel.hidden = true; });
@@ -331,6 +345,23 @@ export function initAdmin() {
     panel.hidden = true;
     return true;
   });
+}
+
+// Broj neodobrenih (probni + čekaju) jednim laganim HEAD upitom: značka se ne smije oslanjati na zadnje otvaranje ekrana,
+// jer se stanje u međuvremenu mijenja (odobri ga grupovođa/lovočuvar, nalog se obriše).
+let zadnjaProvjera = 0;
+export async function refreshPendingBadge({ force = false } = {}) {
+  if (!cachedProfile()?.is_admin) return;
+  if (!force && Date.now() - zadnjaProvjera < 60000) return;
+  const sb = getClient();
+  if (!sb || connectionQuality() === 'nema') return;
+  zadnjaProvjera = Date.now();
+  try {
+    const { count, error } = await sb.from('korisnici').select('id', { count: 'exact', head: true }).eq('odobren', false);
+    if (error || count == null) return;
+    saveSoft(CEKA_KEY, count);
+    renderPendingBadge();
+  } catch { /* značka ostaje kakva je */ }
 }
 
 // Značka na dugmetu "Korisnici i odobrenja": koliko ih čeka odluku (iz zadnjeg učitavanja, bez dodatnih zahtjeva).
@@ -348,4 +379,5 @@ export function refreshAdminVisibility() {
   const sec = $('postavke-admin');
   if (sec) sec.hidden = !cachedProfile()?.is_admin;
   renderPendingBadge();
+  refreshPendingBadge();
 }

@@ -61,6 +61,7 @@ async function setup(page) {
     }
     const rows = db[table] || (db[table] = []);
     if (req.method() === 'GET') return json(200, rows);
+    if (req.method() === 'HEAD') return route.fulfill({ status: 200, headers: { 'content-range': '*/0', 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range' }, body: '' });
     zahtjevi.push({ metoda: req.method(), table, filter: Object.fromEntries(eq), body: req.postData() ? req.postDataJSON() : null });
     if (req.method() === 'POST') {
       const made = [].concat(req.postDataJSON()).map((r) => (table === 'grupe' ? { id: 'gnova', ...r } : r));

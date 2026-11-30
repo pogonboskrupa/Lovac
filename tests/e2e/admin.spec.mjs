@@ -162,3 +162,17 @@ test('Korisnici: "Odobri i primi u sekciju" odobri nalog I prijem u traženu sek
   expect(rpc[0]).toEqual({ fn: 'admin_odobri', body: { p_korisnik: 'b2', p_odobren: true } });
   await expect.poll(() => patchovi.some((p) => p.metoda === 'PATCH' && /sekcija_id=eq\.s1/.test(p.url) && /korisnik_id=eq\.b2/.test(p.url) && /odobren/.test(p.body || ''))).toBe(true);
 });
+
+test('značka "čeka odluku" se osvježava sama (HEAD upit), ne samo pri otvaranju ekrana', async ({ page }) => {
+  await setup(page);
+  let heads = 0;
+  await page.route(/lazni\.supabase\.test\/rest\/v1\/korisnici\?.*odobren=eq\.false/, (r) => {
+    heads++;
+    return r.fulfill({ status: 200, headers: { 'content-range': '*/3', 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range' }, body: '[]' });
+  });
+  await page.addInitScript(() => localStorage.setItem('lovac.korisnici.cekaju', '0'));
+  await page.goto('/');
+  await page.locator('#btn-postavke').click();
+  await expect.poll(() => heads, { timeout: 20000 }).toBeGreaterThan(0);
+  await expect(page.locator('#korisnici-znacka')).toHaveText(/3/);
+});
