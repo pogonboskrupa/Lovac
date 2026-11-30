@@ -51,6 +51,7 @@ export function initAdmin() {
   const panel = $('korisnici');
   const status = $('korisnici-status');
   let users = [];
+  let aktivnost = [];
 
   let filter = 'svi';
   let query = '';
@@ -85,7 +86,7 @@ export function initAdmin() {
     $('kor-filter').innerHTML = USER_FILTERS.map(([k, naziv]) => `<button type="button" data-filter="${k}" aria-pressed="${k === filter}">${naziv} (${counts[k]})</button>`).join('');
     $('kor-sekcija').innerHTML = sekcijaOpcije();
     const shown = reviewOrder(filterUsers(users, { filter, q: query, now, data: sekData, sekcija, extra: (u) => { const s = sectionLines(u.id, sekData); return [...s.traze, ...s.clan].join(' '); } }), now);
-    $('korisnici-spisak').innerHTML = shown.map((u) => userRow(u, me, sekData, users, now)).join('');
+    $('korisnici-spisak').innerHTML = shown.map((u) => userRow(u, me, { ...sekData, aktivnost }, users, now)).join('');
     // upisan tekst (ime, prezime, PIN) preživi ponovno crtanje kad stignu podaci sa servera
     $('korisnici-spisak').querySelectorAll('li[data-id] input[name]').forEach((inp) => {
       const v = upisano.get(`${inp.closest('li[data-id]').dataset.id}|${inp.name}`);
@@ -137,6 +138,13 @@ export function initAdmin() {
       }
     }
     draw();
+    // Kad je ko bio online i koju verziju ima (migracija 059): u pozadini, spisak se ne čeka na to; bez tabele ili veze ostaje prazno.
+    sb().from('aktivnost').select('*').then(({ data: akt, error: aErr }) => {
+      const novo = aErr ? [] : (akt || []);
+      if (JSON.stringify(novo) === JSON.stringify(aktivnost)) return;
+      aktivnost = novo;
+      draw();
+    }).catch(() => { /* ostaje kako je */ });
     // Zahtjevi za ulogu grupovođe (migracija 055) u pozadini: spisak se ne čeka na njih; bez tabele ili veze ostaje prazno.
     sb().from('zahtjevi_grupovodje').select('*').then(({ data: gvz, error: gvErr }) => {
       const novi = gvErr ? [] : (gvz || []);

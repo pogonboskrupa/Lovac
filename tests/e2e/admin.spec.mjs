@@ -176,3 +176,36 @@ test('značka "čeka odluku" se osvježava sama (HEAD upit), ne samo pri otvaran
   await expect.poll(() => heads, { timeout: 20000 }).toBeGreaterThan(0);
   await expect(page.locator('#korisnici-znacka')).toHaveText(/3/);
 });
+
+test('admin vidi kad je ko bio online i koju verziju ima; aplikacija sama javlja svoju aktivnost', async ({ page }) => {
+  await setup(page);
+  const sati3 = new Date(Date.now() - 3 * 3600000).toISOString();
+  const poslano = [];
+  await page.route(/lazni\.supabase\.test\/rest\/v1\/aktivnost/, async (r) => {
+    if (r.request().method() === 'GET') {
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([
+        { korisnik_id: 'c3', zadnje_online: sati3, verzija: 'v1.0.0' },
+        { korisnik_id: 'a1', zadnje_online: new Date().toISOString(), verzija: 'v9.9.9' },
+      ]) });
+    }
+    poslano.push(r.request().postDataJSON());
+    return r.fulfill({ status: 201, body: '' });
+  });
+  await page.goto('/');
+  await page.locator('#btn-postavke').click();
+  await page.locator('#btn-korisnici').click();
+  const lovac = page.locator('#korisnici-spisak [data-id="c3"] .kor-akt');
+  await expect(lovac).toContainText('Online prije 3 h');
+  await expect(lovac).toContainText('Verzija v1.0.0 (starija od zadnje)');
+  await expect(lovac).toHaveAttribute('data-verzija', 'stara');
+  const ja = page.locator('#korisnici-spisak [data-id="a1"] .kor-akt');
+  await expect(ja).toContainText('Online sada');
+  const novi = page.locator('#korisnici-spisak [data-id="b2"] .kor-akt');
+  await expect(novi).toContainText('Online: još se nije javio');
+  await expect(novi).toContainText('Verzija: nije javljena');
+  // aplikacija javlja sama (prisilno jer je test kraći od 15 s)
+  await page.evaluate(() => globalThis.__aktivnost.beat({ force: true }));
+  await expect.poll(() => poslano.length).toBeGreaterThan(0);
+  expect(poslano[0]).toMatchObject({ korisnik_id: 'a1' });
+  expect(poslano[0].verzija).toMatch(/^v\d+\.\d+\.\d+$/);
+});

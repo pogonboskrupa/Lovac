@@ -13,6 +13,7 @@ import { initGps } from './gps.js';
 import { initPostavke } from './postavke.js';
 import { initTragovi, runRecordingAutotest } from './tragovi-ui.js';
 import { initAdmin } from './admin.js';
+import { initAktivnost } from './aktivnost-ui.js';
 import { initObjekti } from './objekti-ui.js';
 import { initOpazanja } from './opazanja-ui.js';
 import { initDanas } from './danas-ui.js';
@@ -187,6 +188,11 @@ function enter(screen) {
       initAdmin();
     } catch (err) {
       console.error('admin', err);
+    }
+    try {
+      initAktivnost();
+    } catch (err) {
+      console.error('aktivnost', err);
     }
     try {
       initTragovi(globalThis.L, map);

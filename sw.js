@@ -1,5 +1,5 @@
 // Service worker: app shell offline. Pločice kešira tiles.js (Cache API), ne ovaj fajl.
-const APP_VERSION = 'v2.1.4';
+const APP_VERSION = 'v2.1.5';
 const SHELL_CACHE = `shell-${APP_VERSION}`;
 
 const SHELL = [
@@ -181,6 +181,8 @@ const SHELL = [
   'static/js/sunce.js',
   'static/js/vrijeme.js',
   'static/js/trag-outline.js',
+  'static/js/aktivnost.js',
+  'static/js/aktivnost-ui.js',
   'static/js/snijeg.js',
   'static/js/svjetlo-luk.js',
   'static/js/sync.js',

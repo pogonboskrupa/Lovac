@@ -2126,3 +2126,6 @@ button:is([id*="-zatvori"], [data-akcija="obrisi"], [data-akcija^="ukloni"], [da
 #postavke .p-tabovi { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 8px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 #postavke .p-tabovi::-webkit-scrollbar { display: none; }
 #postavke .p-tabovi button { flex: 1 0 auto; white-space: nowrap; padding-inline: 16px; }
+
+.kor-akt[data-online="da"] { color: var(--teren, #0f766e); font-weight: 700; }
+.kor-akt[data-verzija="stara"] { color: var(--opasno-tekst, #a11515); }

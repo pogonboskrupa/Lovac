@@ -5,6 +5,7 @@ import { escapeHtml } from './ui.js';
 import { initialsOf } from './lokacija.js';
 import { profileRoles } from './profil.js';
 import { requestFor, requestLine } from './grupovodja-zahtjev.js';
+import { onlineText, versionText, versionState, latestKnown } from './aktivnost.js';
 import { userState, STATE_LABELS, sectionLines, approvableRequests, approveLabel, registeredText, roleInfo, sectionTargets, leaderTargets, rolesText } from './korisnici-pregled.js';
 import { drustvoSlot, revirVodjaTargets, ULOGA_LOVOCUVAR, ULOGA_LOVOVODJA_DRUSTVA, ULOGA_PREDSJEDNIK } from './hijerarhija.js';
 
@@ -122,6 +123,9 @@ export function userRow(u, meId, data, users, now = Date.now()) {
   if (!lines.length && state !== 'odobren' && state !== 'admin') lines.push('Nije tražio nijednu sekciju');
   const reg = registeredText(u, now);
   if (reg) lines.push(reg);
+  const akt = (data.aktivnost || []).find((x) => x.korisnik_id === u.id);
+  const najnovija = latestKnown(data.aktivnost || [], globalThis.APP_VER || null);
+  const aktLines = data.aktivnost ? [onlineText(akt?.zadnje_online, now), versionText(akt?.verzija, najnovija)] : [];
   const roles = u.odobren ? profileRoles(u, data).filter((r) => !['lovac', 'admin'].includes(r.kod)) : [];
   const name = `${u.ime} ${u.prezime}${u.nadimak ? ` (${u.nadimak})` : ''}`;
   return `
@@ -135,6 +139,7 @@ export function userRow(u, meId, data, users, now = Date.now()) {
       </div>
       ${roles.length ? `<div class="kor-uloge">${roles.map((r) => `<span class="kor-cip kor-uloga" data-uloga="${r.kod}">${escapeHtml(r.tekst)}</span>`).join('')}</div>` : ''}
       ${lines.map((l) => `<p class="sitno kor-red">${escapeHtml(l)}</p>`).join('')}
+      ${aktLines.length ? `<p class="sitno kor-red kor-akt" data-online="${akt && Date.now() - Date.parse(akt.zadnje_online) < 20 * 60000 ? 'da' : 'ne'}" data-verzija="${versionState(akt?.verzija, najnovija)}">${aktLines.map((l) => escapeHtml(l)).join(' · ')}</p>` : ''}
       ${gvZahtjev ? `<p class="sitno kor-red kor-gv-zahtjev">${escapeHtml(requestLine(gvZahtjev, data.sekcije, data.reviri))}</p>` : ''}
       <div class="red-dugmadi">${gvDugmad}${odobri}</div>
       <details class="kor-vise"${otvoreno.has(u.id) ? ' open' : ''}>
