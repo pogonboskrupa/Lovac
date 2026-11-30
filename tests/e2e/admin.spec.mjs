@@ -261,3 +261,18 @@ test('admin dozvoljava i ukida pregled zadnjih prijava (oznaka, ne uloga iz imen
   await red.locator('[data-akcija="akt-pregled"]').click();
   await expect.poll(() => oznake.length).toBe(0);
 });
+
+test('korisnik u probnom periodu se vidi u "Čekaju" (kartica se crta bez greške)', async ({ page }) => {
+  await setup(page);
+  const probni = { id: 'p9', ime: 'Probni', prezime: 'Lovac', nadimak: null, odobren: false, is_admin: false, probni_do: new Date(Date.now() + 5 * 3600000).toISOString(), created_at: '2026-11-29T08:00:00Z' };
+  await page.route(/lazni\.supabase\.test\/rest\/v1\/korisnici\?/, (r) => r.request().method() !== 'GET'
+    ? r.fulfill({ status: 200, body: '[]' })
+    : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([...USERS.filter((u) => u.id !== 'b2'), probni]) }));
+  await page.goto('/');
+  await page.locator('#btn-postavke').click();
+  await page.locator('#btn-korisnici').click();
+  await page.locator('#kor-filter [data-filter="cekaju"]').click();
+  const rows = page.locator('#korisnici-spisak [data-id]');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('Probni period: još');
+});

@@ -7,6 +7,7 @@ import { profileRoles } from './profil.js';
 import { requestFor, requestLine } from './grupovodja-zahtjev.js';
 import { onlineText, versionText, versionState, latestKnown } from './aktivnost.js';
 import { userState, STATE_LABELS, sectionLines, approvableRequests, approveLabel, registeredText, roleInfo, sectionTargets, leaderTargets, rolesText } from './korisnici-pregled.js';
+import { trialLeftText } from './probni.js';
 import { drustvoSlot, revirVodjaTargets, ULOGA_LOVOCUVAR, ULOGA_LOVOVODJA_DRUSTVA, ULOGA_PREDSJEDNIK } from './hijerarhija.js';
 
 // Otvoreni paneli "Upravljanje" ostaju otvoreni poslije ponovnog crtanja (poslije svake radnje lista se osvježi),
