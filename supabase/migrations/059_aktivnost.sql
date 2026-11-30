@@ -1,6 +1,6 @@
 -- 059: kad je korisnik zadnji put bio online i koju verziju aplikacije ima. Upisuje SAMO vlasnik (aplikacija javlja
 -- svakih nekoliko minuta dok je otvorena); VRIJEME postavlja server, klijent ga ne može lažirati. Čita vlasnik i
--- administrator; ni drugi lovci ni vodstvo. Idempotentno; zavisi samo od 001 (je_admin, je_odobren).
+-- administrator i predsjednik društva; ni drugi lovci ni vodstvo (lovočuvari, lovovođe). Idempotentno; zavisi samo od 001 (je_admin, je_odobren).
 
 create table if not exists public.aktivnost (
   korisnik_id uuid primary key references public.korisnici (id) on delete cascade,
@@ -26,13 +26,32 @@ drop trigger if exists zapisi_aktivnost on public.aktivnost;
 create trigger zapisi_aktivnost before insert or update on public.aktivnost
   for each row execute function public.zapisi_aktivnost();
 
+-- Aktivnost vidi samo administrator i predsjednik društva (ne lovočuvari ni lovovođe). Tabela drustvo_uloge (045) možda
+-- još ne postoji, pa se provjerava dinamički: bez nje predsjednika nema.
+create or replace function public.je_predsjednik_aktivnost()
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare r boolean := false;
+begin
+  if auth.uid() is null or to_regclass('public.drustvo_uloge') is null then return false; end if;
+  execute 'select exists (select 1 from public.drustvo_uloge where korisnik_id = $1 and uloga = ''predsjednik'')' into r using auth.uid();
+  return coalesce(r, false);
+end;
+$$;
+revoke execute on function public.je_predsjednik_aktivnost() from public, anon;
+grant execute on function public.je_predsjednik_aktivnost() to authenticated;
+
 alter table public.aktivnost enable row level security;
 drop policy if exists samo_odobreni on public.aktivnost;
 create policy samo_odobreni on public.aktivnost as restrictive for all to authenticated
   using (public.je_odobren()) with check (public.je_odobren());
 drop policy if exists citanje on public.aktivnost;
 create policy citanje on public.aktivnost for select to authenticated
-  using (korisnik_id = auth.uid() or public.je_admin());
+  using (korisnik_id = auth.uid() or public.je_admin() or public.je_predsjednik_aktivnost());
 drop policy if exists unos on public.aktivnost;
 create policy unos on public.aktivnost for insert to authenticated with check (korisnik_id = auth.uid());
 drop policy if exists izmjena on public.aktivnost;

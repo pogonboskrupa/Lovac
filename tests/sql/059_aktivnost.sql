@@ -3,7 +3,13 @@ begin;
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000059a1', 'a@t', '{"ime":"Ado","prezime":"Admin"}'),
   ('00000000-0000-0000-0000-0000000059b2', 'l@t', '{"ime":"Lovro","prezime":"Lovac"}'),
-  ('00000000-0000-0000-0000-0000000059c3', 'm@t', '{"ime":"Mate","prezime":"Drugi"}');
+  ('00000000-0000-0000-0000-0000000059c3', 'm@t', '{"ime":"Mate","prezime":"Drugi"}'),
+  ('00000000-0000-0000-0000-0000000059d4', 'p@t', '{"ime":"Pero","prezime":"Predsjednik"}'),
+  ('00000000-0000-0000-0000-0000000059e5', 'k@t', '{"ime":"Kata","prezime":"Lovocuvar"}');
+update public.korisnici set odobren = true where id in ('00000000-0000-0000-0000-0000000059d4', '00000000-0000-0000-0000-0000000059e5');
+insert into public.drustvo_uloge (korisnik_id, uloga) values
+  ('00000000-0000-0000-0000-0000000059d4', 'predsjednik'),
+  ('00000000-0000-0000-0000-0000000059e5', 'lovocuvar');
 update public.korisnici set odobren = true, is_admin = true where id = '00000000-0000-0000-0000-0000000059a1';
 update public.korisnici set odobren = true where id in ('00000000-0000-0000-0000-0000000059b2', '00000000-0000-0000-0000-0000000059c3');
 
@@ -33,5 +39,10 @@ do $$ begin assert (select count(*) from public.aktivnost) = 0, 'drugi lovac ne 
 
 do $$ begin perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000059a1', true); end $$;
 do $$ begin assert (select count(*) from public.aktivnost) = 1, 'admin vidi aktivnost'; end $$;
+do $$ begin perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000059d4', true); end $$;
+do $$ begin assert (select count(*) from public.aktivnost) = 1, 'predsjednik vidi aktivnost'; end $$;
+
+do $$ begin perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000059e5', true); end $$;
+do $$ begin assert (select count(*) from public.aktivnost) = 0, 'lovočuvar NE vidi aktivnost'; end $$;
 reset role;
 rollback;

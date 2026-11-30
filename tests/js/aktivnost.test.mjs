@@ -33,3 +33,23 @@ test('shouldBeat: najviše jednom u 10 minuta', () => {
   assert.equal(shouldBeat(NOW - 5 * 60000, NOW), false);
   assert.equal(shouldBeat(NOW - 11 * 60000, NOW), true);
 });
+
+import { canSeeActivity, activityLine } from '../../static/js/aktivnost.js';
+
+test('aktivnost vide samo administrator i predsjednik, ne lovočuvar ni lovovođe', () => {
+  const ctx = { drustvoUloge: [
+    { korisnik_id: 'p1', uloga: 'predsjednik' },
+    { korisnik_id: 'lc', uloga: 'lovocuvar' },
+    { korisnik_id: 'lv', uloga: 'lovovodja_drustva' },
+  ], revirVodje: [{ korisnik_id: 'rv', revir_id: 'r1' }], sekcije: [{ grupovodja_id: 'ls' }] };
+  assert.equal(canSeeActivity({ id: 'a', is_admin: true }, ctx), true);
+  assert.equal(canSeeActivity({ id: 'p1' }, ctx), true);
+  for (const id of ['lc', 'lv', 'rv', 'ls', 'lovac']) assert.equal(canSeeActivity({ id }, ctx), false, id);
+  assert.equal(canSeeActivity(null, ctx), false);
+});
+
+test('activityLine: online, verzija i slučaj bez javljanja', () => {
+  const now = Date.parse('2026-11-30T12:00:00Z');
+  assert.equal(activityLine({ zadnje_online: '2026-11-30T09:00:00Z', verzija: 'v2.1.4' }, now), 'Online prije 3 h · v2.1.4');
+  assert.equal(activityLine(undefined, now), 'Online: još se nije javio · verzija nije javljena');
+});

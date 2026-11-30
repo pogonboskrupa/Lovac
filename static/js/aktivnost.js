@@ -49,3 +49,15 @@ export function latestKnown(rows = [], own = null) {
 export function shouldBeat(lastIso, now = Date.now(), minMs = 10 * 60000) {
   return !Number.isFinite(lastIso) || now - lastIso >= minMs;
 }
+
+// Ko smije vidjeti aktivnost drugih: administrator i predsjednik društva (lovočuvari i lovovođe NE). Provodi server (RLS).
+export function canSeeActivity(me, ctx = {}) {
+  if (!me?.id) return false;
+  if (me.is_admin) return true;
+  return (ctx.drustvoUloge || []).some((u) => u.korisnik_id === me.id && u.uloga === 'predsjednik');
+}
+
+// Jedan red za pregled članova: "Online prije 3 h · v2.1.4"; bez reda aktivnosti piše da se nije javio.
+export function activityLine(row, now = Date.now()) {
+  return `${onlineText(row?.zadnje_online, now)} · ${row?.verzija || 'verzija nije javljena'}`;
+}

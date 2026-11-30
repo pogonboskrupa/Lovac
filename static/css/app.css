@@ -2129,3 +2129,4 @@ button:is([id*="-zatvori"], [data-akcija="obrisi"], [data-akcija^="ukloni"], [da
 
 .kor-akt[data-online="da"] { color: var(--teren, #0f766e); font-weight: 700; }
 .kor-akt[data-verzija="stara"] { color: var(--opasno-tekst, #a11515); }
+.cp-akt { display: block; margin-left: 44px; }

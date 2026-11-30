@@ -10,16 +10,17 @@ import { matchesQuery } from './pretraga.js';
 import { initialsOf } from './lokacija.js';
 import { toCsv } from './odstrel.js';
 import { saveFile } from './dijeljenje.js';
+import { canSeeActivity, activityLine } from './aktivnost.js';
 import { overviewScope, buildOverview, filterOverview, FILTERI, CSV_COLUMNS, csvRows, csvName, menuText } from './clanovi-pregled.js';
 import { toast, registerBackHandler, escapeHtml } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 
-const memberLi = (m, oznaka = '') => `<li class="cp-clan" data-uid="${escapeHtml(m.id)}"><span class="sk-avatar" aria-hidden="true">${escapeHtml(initialsOf(m.ime))}</span>
-  <span class="cp-ime">${escapeHtml(m.ime)}</span>${oznaka ? `<span class="sk-znacka" data-uloga="grupovodja">${oznaka}</span>` : ''}</li>`;
+const memberLi = (m, oznaka = '', akt = null) => `<li class="cp-clan" data-uid="${escapeHtml(m.id)}"><span class="sk-avatar" aria-hidden="true">${escapeHtml(initialsOf(m.ime))}</span>
+  <span class="cp-ime">${escapeHtml(m.ime)}</span>${oznaka ? `<span class="sk-znacka" data-uloga="grupovodja">${oznaka}</span>` : ''}${akt ? `<span class="sitno cp-akt">${escapeHtml(activityLine(akt.find((x) => x.korisnik_id === m.id)))}</span>` : ''}</li>`;
 
 // Čista funkcija crtanja stabla; `otvoreno` je skup ključeva sklopivih dijelova koji su rasklopljeni.
-export function treeHtml(ov, otvoreno, { aktivno }) {
+export function treeHtml(ov, otvoreno, { aktivno, aktivnost = null }) {
   if (!ov.reviri.length) return '<p class="sitno">Nema članova koji odgovaraju prikazu.</p>';
   return ov.reviri.map((r) => `<details class="cp-revir" data-kljuc="r:${escapeHtml(r.id)}"${otvoreno.has(`r:${r.id}`) || aktivno || ov.reviri.length === 1 ? ' open' : ''}>
     <summary><b>Revir ${escapeHtml(r.naziv)}</b><span class="sitno"> · ${r.clanova} članova · ${r.sekcije.length} sekcija</span></summary>
@@ -27,9 +28,9 @@ export function treeHtml(ov, otvoreno, { aktivno }) {
       <summary><b>${escapeHtml(s.naziv)}</b><span class="sitno"> · ${s.clanova} članova · ${s.grupe.length} grupa${s.bezGrupe.length ? ` · ${s.bezGrupe.length} bez grupe` : ''}</span>${s.cekaju ? `<span class="cp-ceka">${s.cekaju} čeka</span>` : ''}</summary>
       <p class="sitno cp-vodja">Lovovođa sekcije: ${s.vodja ? escapeHtml(s.vodja.ime) : 'nije postavljen'}</p>
       ${s.grupe.map((g) => `<section class="cp-grupa" data-grupa="${escapeHtml(g.id)}"><h4>Grupa — grupovođa ${escapeHtml(g.grupovodja)} <span class="sitno">(${g.clanovi.length})</span></h4>
-        <ul class="cp-clanovi">${g.clanovi.map((m) => memberLi(m, m.vodja ? 'Grupovođa' : '')).join('') || '<li class="sitno">Nema lovaca.</li>'}</ul></section>`).join('')}
+        <ul class="cp-clanovi">${g.clanovi.map((m) => memberLi(m, m.vodja ? 'Grupovođa' : '', aktivnost)).join('') || '<li class="sitno">Nema lovaca.</li>'}</ul></section>`).join('')}
       ${s.bezGrupe.length ? `<section class="cp-grupa cp-bez" data-bez="1"><h4>Bez grupe <span class="sitno">(${s.bezGrupe.length})</span></h4>
-        <ul class="cp-clanovi">${s.bezGrupe.map((m) => memberLi(m)).join('')}</ul></section>` : ''}
+        <ul class="cp-clanovi">${s.bezGrupe.map((m) => memberLi(m, '', aktivnost)).join('')}</ul></section>` : ''}
       ${s.cekaju ? `<p class="sitno">Čeka odobrenje: ${s.cekaju} (imena vidi lovovođa sekcije).</p>` : ''}
     </details>`).join('')}
   </details>`).join('');
@@ -51,6 +52,8 @@ export function initClanoviPregled() {
     screen.querySelectorAll('details[open][data-kljuc]').forEach((d) => otvoreno.add(d.dataset.kljuc));
   };
 
+  let aktivnost = null; // samo za administratora i predsjednika; null = ne prikazuje se
+
   const render = () => {
     if (!ctx || !scope) return;
     readOpen();
@@ -66,7 +69,7 @@ export function initClanoviPregled() {
     const counts = { svi: t.clanova, 'bez-grupe': t.bezGrupe, cekaju: t.cekaju, vodstvo: t.grupa + ov.reviri.reduce((n, r) => n + r.sekcije.filter((s) => s.vodja).length, 0) };
     $('cp-filter').innerHTML = FILTERI.map((f) => `<button type="button" data-f="${f.id}" aria-pressed="${f.id === filter}">${escapeHtml(f.naziv)} (${counts[f.id]})</button>`).join('');
     const shown = filterOverview(ov, { query, filter }, matchesQuery);
-    $('cp-stablo').innerHTML = treeHtml(shown, otvoreno, { aktivno: Boolean(query.trim()) || filter !== 'svi' });
+    $('cp-stablo').innerHTML = treeHtml(shown, otvoreno, { aktivno: Boolean(query.trim()) || filter !== 'svi', aktivnost });
   };
 
   const load = async () => {
@@ -90,6 +93,14 @@ export function initClanoviPregled() {
       await refreshMembers().catch(() => {});
       await load();
       render();
+      if (canSeeActivity(cachedProfile(), ctx)) {
+        // kad je ko bio online i koju verziju ima (migracija 059): u pozadini, bez tabele ostaje bez tog reda
+        getClient().from('aktivnost').select('*').then(({ data, error }) => {
+          if (error) return;
+          aktivnost = data || [];
+          render();
+        }).catch(() => {});
+      }
     } catch (err) {
       $('cp-status').textContent = `Nema veze sa serverom — prikazano je zadnje stanje (${err.message})`;
     }
