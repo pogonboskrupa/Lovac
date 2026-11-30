@@ -7,6 +7,8 @@ import { saveSoft } from './storage.js';
 import { connectionQuality } from './net.js';
 import { usersOverview, filterUsers, filterCounts, reviewOrder, sectionLines, USER_FILTERS, pendingBadgeText, approvableRequests, rolesOverview, rolesText } from './korisnici-pregled.js';
 import { downloadSekcije } from './sekcije-ui.js';
+import { loadViewFlags } from './aktivnost-ui.js';
+import { collectPages } from './pregled.js';
 import { assignRole } from './uloge-dodjela.js';
 import { ULOGA_LOVOCUVAR, ULOGA_LOVOVODJA_DRUSTVA, ULOGA_PREDSJEDNIK } from './hijerarhija.js';
 import { otvoreno, izbori, imeKorisnika, userRow } from './admin-render.js';
@@ -38,9 +40,13 @@ async function callRpc(fn, args) {
 async function loadUsers() {
   const sb = getClient();
   if (!sb) throw new Error('Server nije podešen');
-  const { data, error } = await sb.from('korisnici').select('*');
-  if (error) throw new Error(error.message);
-  return sortUsers(data || []);
+  // Server vraća najviše 1000 redova po zahtjevu, a bez poretka stranice nisu pouzdane: čita se po id-u, stranicu po stranicu.
+  const all = await collectPages(async (from, to) => {
+    const { data, error } = await sb.from('korisnici').select('*').order('id').range(from, to);
+    if (error) throw new Error(error.message);
+    return data || [];
+  });
+  return sortUsers(all);
 }
 
 
@@ -52,6 +58,7 @@ export function initAdmin() {
   const status = $('korisnici-status');
   let users = [];
   let aktivnost = [];
+  let pregledAkt = [];
 
   let filter = 'svi';
   let query = '';
@@ -86,7 +93,7 @@ export function initAdmin() {
     $('kor-filter').innerHTML = USER_FILTERS.map(([k, naziv]) => `<button type="button" data-filter="${k}" aria-pressed="${k === filter}">${naziv} (${counts[k]})</button>`).join('');
     $('kor-sekcija').innerHTML = sekcijaOpcije();
     const shown = reviewOrder(filterUsers(users, { filter, q: query, now, data: sekData, sekcija, extra: (u) => { const s = sectionLines(u.id, sekData); return [...s.traze, ...s.clan].join(' '); } }), now);
-    $('korisnici-spisak').innerHTML = shown.map((u) => userRow(u, me, { ...sekData, aktivnost }, users, now)).join('');
+    $('korisnici-spisak').innerHTML = shown.map((u) => userRow(u, me, { ...sekData, aktivnost, pregledAkt }, users, now)).join('');
     // upisan tekst (ime, prezime, PIN) preživi ponovno crtanje kad stignu podaci sa servera
     $('korisnici-spisak').querySelectorAll('li[data-id] input[name]').forEach((inp) => {
       const v = upisano.get(`${inp.closest('li[data-id]').dataset.id}|${inp.name}`);
@@ -133,12 +140,19 @@ export function initAdmin() {
     document.dispatchEvent(new CustomEvent('korisnici:promjena'));
     if (pocetniFilter) {
       pocetniFilter = false;
+      // Ko čeka odluku je u spisku prvi (reviewOrder): zaostala pretraga i izbor sekcije iz ranijeg otvaranja ga ne smiju sakriti.
+      if (usersOverview(users).ceka + usersOverview(users).probni > 0) { query = ''; sekcija = ''; const t = $('kor-trazi'); if (t) t.value = ''; }
       if (usersOverview(users).ceka + usersOverview(users).probni === 0 && Number(localStorage.getItem('lovac.korisnici.stara') || 0) > 0) {
         status.textContent = 'Trenutno niko ne čeka odobrenje (broj na dugmetu je bio zastario).';
       }
     }
     draw();
     // Kad je ko bio online i koju verziju ima (migracija 059): u pozadini, spisak se ne čeka na to; bez tabele ili veze ostaje prazno.
+    loadViewFlags().then((fl) => {
+      if (!fl || JSON.stringify(fl) === JSON.stringify(pregledAkt)) return;
+      pregledAkt = fl;
+      draw();
+    });
     sb().from('aktivnost').select('*').then(({ data: akt, error: aErr }) => {
       const novo = aErr ? [] : (akt || []);
       if (JSON.stringify(novo) === JSON.stringify(aktivnost)) return;
@@ -209,6 +223,19 @@ export function initAdmin() {
         const ime = row.querySelector('input[name="novo-ime"]').value;
         const prezime = row.querySelector('input[name="novo-prezime"]').value;
         await run(() => renameUser({ userId: u.id, ime, prezime, nadimak: u.nadimak || '' }), 'Ime i prezime su promijenjeni (prijava ide novim imenom)');
+        break;
+      }
+      case 'akt-pregled': {
+        // Označeni korisnik smije vidjeti zadnje prijave (060); admin postavlja i skida oznaku.
+        const ima = pregledAkt.some((r) => r.korisnik_id === u.id);
+        await run(async () => {
+          const q = ima
+            ? sb().from('aktivnost_pregled').delete().eq('korisnik_id', u.id)
+            : sb().from('aktivnost_pregled').insert({ korisnik_id: u.id, postavio: cachedProfile()?.id });
+          const { error } = await q;
+          if (error) throw new Error(/PGRST205|42P01/.test(`${error.code}`) ? 'Server još nema ovu mogućnost (migracija 060)' : error.message);
+          pregledAkt = ima ? pregledAkt.filter((r) => r.korisnik_id !== u.id) : [...pregledAkt, { korisnik_id: u.id }];
+        }, ima ? 'Pregled zadnjih prijava ukinut' : 'Pregled zadnjih prijava dozvoljen');
         break;
       }
       case 'pin': {

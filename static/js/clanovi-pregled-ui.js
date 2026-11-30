@@ -11,6 +11,7 @@ import { initialsOf } from './lokacija.js';
 import { toCsv } from './odstrel.js';
 import { saveFile } from './dijeljenje.js';
 import { canSeeActivity, activityLine } from './aktivnost.js';
+import { loadViewFlags } from './aktivnost-ui.js';
 import { overviewScope, buildOverview, filterOverview, FILTERI, CSV_COLUMNS, csvRows, csvName, menuText } from './clanovi-pregled.js';
 import { toast, registerBackHandler, escapeHtml } from './ui.js';
 
@@ -93,14 +94,15 @@ export function initClanoviPregled() {
       await refreshMembers().catch(() => {});
       await load();
       render();
-      if (canSeeActivity(cachedProfile(), ctx)) {
-        // kad je ko bio online i koju verziju ima (migracija 059): u pozadini, bez tabele ostaje bez tog reda
-        getClient().from('aktivnost').select('*').then(({ data, error }) => {
-          if (error) return;
-          aktivnost = data || [];
-          render();
-        }).catch(() => {});
-      }
+      // kad je ko bio online i koju verziju ima (059): samo za korisnika kojeg je admin označio (060); u pozadini
+      loadViewFlags().then((pregled) => {
+        if (!canSeeActivity(cachedProfile(), { pregled: pregled || [] })) return null;
+        return getClient().from('aktivnost').select('*');
+      }).then((r) => {
+        if (!r || r.error) return;
+        aktivnost = r.data || [];
+        render();
+      }).catch(() => {});
     } catch (err) {
       $('cp-status').textContent = `Nema veze sa serverom — prikazano je zadnje stanje (${err.message})`;
     }

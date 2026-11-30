@@ -50,11 +50,11 @@ export function shouldBeat(lastIso, now = Date.now(), minMs = 10 * 60000) {
   return !Number.isFinite(lastIso) || now - lastIso >= minMs;
 }
 
-// Ko smije vidjeti aktivnost drugih: administrator i predsjednik društva (lovočuvari i lovovođe NE). Provodi server (RLS).
+// Ko smije vidjeti aktivnost drugih: SAMO korisnik kojeg je označio administrator (tabela aktivnost_pregled, migracija 060).
+// Uloga se ne izvodi iz imena, a provodi je server (RLS); ovo samo odlučuje da li se uopšte traži i prikazuje.
 export function canSeeActivity(me, ctx = {}) {
   if (!me?.id) return false;
-  if (me.is_admin) return true;
-  return (ctx.drustvoUloge || []).some((u) => u.korisnik_id === me.id && u.uloga === 'predsjednik');
+  return (ctx.pregled || []).some((r) => r.korisnik_id === me.id);
 }
 
 // Jedan red za pregled članova: "Online prije 3 h · v2.1.4"; bez reda aktivnosti piše da se nije javio.

@@ -156,6 +156,7 @@ export function userRow(u, meId, data, users, now = Date.now()) {
           <input name="novi-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="Novi PIN" aria-label="Novi PIN za ${escapeHtml(u.ime)}">
           <button type="button" class="dugme" data-akcija="pin">Postavi PIN</button>
         </div>
+        ${u.odobren ? `<div class="red-dugmadi"><button type="button" class="dugme" data-akcija="akt-pregled" aria-pressed="${(data.pregledAkt || []).some((r) => r.korisnik_id === u.id)}">${(data.pregledAkt || []).some((r) => r.korisnik_id === u.id) ? 'Ukini pregled zadnjih prijava' : 'Dozvoli pregled zadnjih prijava'}</button></div>` : ''}
         <div class="red-dugmadi">${pregled}${obrisi}</div>
       </details>
     </li>`;

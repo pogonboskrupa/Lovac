@@ -36,16 +36,12 @@ test('shouldBeat: najviše jednom u 10 minuta', () => {
 
 import { canSeeActivity, activityLine } from '../../static/js/aktivnost.js';
 
-test('aktivnost vide samo administrator i predsjednik, ne lovočuvar ni lovovođe', () => {
-  const ctx = { drustvoUloge: [
-    { korisnik_id: 'p1', uloga: 'predsjednik' },
-    { korisnik_id: 'lc', uloga: 'lovocuvar' },
-    { korisnik_id: 'lv', uloga: 'lovovodja_drustva' },
-  ], revirVodje: [{ korisnik_id: 'rv', revir_id: 'r1' }], sekcije: [{ grupovodja_id: 'ls' }] };
-  assert.equal(canSeeActivity({ id: 'a', is_admin: true }, ctx), true);
-  assert.equal(canSeeActivity({ id: 'p1' }, ctx), true);
-  for (const id of ['lc', 'lv', 'rv', 'ls', 'lovac']) assert.equal(canSeeActivity({ id }, ctx), false, id);
+test('zadnje prijave vidi samo označen korisnik, ne svi administratori, predsjednik ni vodstvo', () => {
+  const ctx = { pregled: [{ korisnik_id: 'nedim' }] };
+  assert.equal(canSeeActivity({ id: 'nedim' }, ctx), true);
+  for (const id of ['a', 'p1', 'lc', 'lv', 'lovac']) assert.equal(canSeeActivity({ id, is_admin: true }, ctx), false, id);
   assert.equal(canSeeActivity(null, ctx), false);
+  assert.equal(canSeeActivity({ id: 'nedim' }, {}), false);
 });
 
 test('activityLine: online, verzija i slučaj bez javljanja', () => {

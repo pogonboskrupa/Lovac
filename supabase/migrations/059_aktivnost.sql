@@ -1,6 +1,6 @@
 -- 059: kad je korisnik zadnji put bio online i koju verziju aplikacije ima. Upisuje SAMO vlasnik (aplikacija javlja
--- svakih nekoliko minuta dok je otvorena); VRIJEME postavlja server, klijent ga ne može lažirati. Čita vlasnik i
--- administrator i predsjednik društva; ni drugi lovci ni vodstvo (lovočuvari, lovovođe). Idempotentno; zavisi samo od 001 (je_admin, je_odobren).
+-- svakih nekoliko minuta dok je otvorena); VRIJEME postavlja server, klijent ga ne može lažirati. Čita vlasnik i korisnik kojeg označi
+-- administrator (060); ni drugi lovci ni vodstvo. Idempotentno; zavisi samo od 001 (je_admin, je_odobren).
 
 create table if not exists public.aktivnost (
   korisnik_id uuid primary key references public.korisnici (id) on delete cascade,
@@ -50,8 +50,16 @@ drop policy if exists samo_odobreni on public.aktivnost;
 create policy samo_odobreni on public.aktivnost as restrictive for all to authenticated
   using (public.je_odobren()) with check (public.je_odobren());
 drop policy if exists citanje on public.aktivnost;
-create policy citanje on public.aktivnost for select to authenticated
-  using (korisnik_id = auth.uid() or public.je_admin() or public.je_predsjednik_aktivnost());
+-- Tuđu aktivnost čita samo korisnik kojeg označi administrator (060, `smije_vidjeti_aktivnost`); bez 060 samo vlasnik.
+do $$
+begin
+  if to_regprocedure('public.smije_vidjeti_aktivnost()') is not null then
+    create policy citanje on public.aktivnost for select to authenticated
+      using (korisnik_id = auth.uid() or public.smije_vidjeti_aktivnost());
+  else
+    create policy citanje on public.aktivnost for select to authenticated using (korisnik_id = auth.uid());
+  end if;
+end $$;
 drop policy if exists unos on public.aktivnost;
 create policy unos on public.aktivnost for insert to authenticated with check (korisnik_id = auth.uid());
 drop policy if exists izmjena on public.aktivnost;

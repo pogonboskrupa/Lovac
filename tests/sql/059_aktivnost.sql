@@ -38,9 +38,9 @@ do $$ begin perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000
 do $$ begin assert (select count(*) from public.aktivnost) = 0, 'drugi lovac ne vidi tuđu aktivnost'; end $$;
 
 do $$ begin perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000059a1', true); end $$;
-do $$ begin assert (select count(*) from public.aktivnost) = 1, 'admin vidi aktivnost'; end $$;
+do $$ begin assert (select count(*) from public.aktivnost) = 0, 'admin bez oznake (060) ne vidi tuđu aktivnost'; end $$;
 do $$ begin perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000059d4', true); end $$;
-do $$ begin assert (select count(*) from public.aktivnost) = 1, 'predsjednik vidi aktivnost'; end $$;
+do $$ begin assert (select count(*) from public.aktivnost) = 0, 'predsjednik bez oznake ne vidi tuđu aktivnost'; end $$;
 
 do $$ begin perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000059e5', true); end $$;
 do $$ begin assert (select count(*) from public.aktivnost) = 0, 'lovočuvar NE vidi aktivnost'; end $$;

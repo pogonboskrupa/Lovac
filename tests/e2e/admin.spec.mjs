@@ -209,3 +209,55 @@ test('admin vidi kad je ko bio online i koju verziju ima; aplikacija sama javlja
   expect(poslano[0]).toMatchObject({ korisnik_id: 'a1' });
   expect(poslano[0].verzija).toMatch(/^v\d+\.\d+\.\d+$/);
 });
+
+test('čitaju se SVI korisnici po stranicama (server vraća najviše 1000), pa i zahtjev sa kraja spiska ulazi u "Čekaju"', async ({ page }) => {
+  await setup(page);
+  const mnogo = Array.from({ length: 1500 }, (_, i) => ({
+    id: `u${String(i).padStart(5, '0')}`, ime: `Ime${i}`, prezime: `Prez${i}`, nadimak: null, odobren: true, is_admin: i === 0,
+    created_at: '2026-11-18T08:00:00Z',
+  }));
+  mnogo[1300].odobren = false; // čeka odluku; bez stranica ga server ne bi ni poslao
+  const zahtjevi = [];
+  await page.route(/lazni\.supabase\.test\/rest\/v1\/korisnici\?/, (r) => {
+    const q = new URL(r.request().url()).searchParams;
+    if (r.request().method() !== 'GET') return r.fulfill({ status: 200, headers: { 'content-range': '*/1', 'access-control-expose-headers': 'content-range' }, body: '[]' });
+    const od = Number(q.get('offset') || 0);
+    const lim = Math.min(Number(q.get('limit') || 1000), 1000);
+    zahtjevi.push(od);
+    return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(mnogo.slice(od, od + lim)) });
+  });
+  await page.goto('/');
+  await page.locator('#btn-postavke').click();
+  await page.locator('#btn-korisnici').click();
+  await expect(page.locator('#korisnici-ceka')).toHaveText('1');
+  expect(zahtjevi).toContain(1000);
+  // ko čeka odluku je prvi u spisku, i filter "Čekaju" ga pokazuje
+  await expect(page.locator('#korisnici-spisak [data-id]').first()).toHaveAttribute('data-id', 'u01300');
+  await page.locator('#kor-filter [data-filter="cekaju"]').click();
+  await expect(page.locator('#korisnici-spisak [data-id]')).toHaveCount(1);
+  await expect(page.locator('#korisnici-spisak [data-id="u01300"]')).toContainText('Čeka odobrenje');
+});
+
+test('admin dozvoljava i ukida pregled zadnjih prijava (oznaka, ne uloga iz imena)', async ({ page }) => {
+  await setup(page);
+  const oznake = [];
+  // sekcije se osvježavaju poslije radnje: bez odgovora bi crtanje čekalo rok od 12 s
+  await page.route(/lazni\.supabase\.test\/rest\/v1\/(reviri|sekcije|sekcija_clanovi|grupovodje|revir_lovocuvari|drustvo_uloge|revir_vodje|grupe|izvan_pregleda)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+  await page.route(/lazni\.supabase\.test\/rest\/v1\/aktivnost_pregled/, async (r) => {
+    if (r.request().method() === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(oznake.map((id) => ({ korisnik_id: id }))) });
+    if (r.request().method() === 'POST') { oznake.push(r.request().postDataJSON().korisnik_id); return r.fulfill({ status: 201, body: '' }); }
+    oznake.length = 0;
+    return r.fulfill({ status: 204, body: '' });
+  });
+  await page.goto('/');
+  await page.locator('#btn-postavke').click();
+  await page.locator('#btn-korisnici').click();
+  await page.locator('#kor-filter [data-filter="svi"]').click();
+  const red = page.locator('#korisnici-spisak [data-id="c3"]');
+  await red.locator('summary').click();
+  await red.locator('[data-akcija="akt-pregled"]').click();
+  await expect.poll(() => oznake).toEqual(['c3']);
+  await expect(red.locator('[data-akcija="akt-pregled"]')).toHaveText('Ukini pregled zadnjih prijava');
+  await red.locator('[data-akcija="akt-pregled"]').click();
+  await expect.poll(() => oznake.length).toBe(0);
+});

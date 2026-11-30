@@ -31,6 +31,16 @@ export async function beat({ force = false } = {}) {
   } catch { return false; }
 }
 
+// Redovi oznaka "smije vidjeti zadnje prijave": administrator vidi sve, ostali samo svoj red; bez tabele (060) ili veze null (pozivalac zadržava ranije stanje).
+export async function loadViewFlags() {
+  const sb = getClient();
+  if (!sb) return null;
+  try {
+    const { data, error } = await sb.from('aktivnost_pregled').select('*');
+    return error ? null : (data || []);
+  } catch { return null; }
+}
+
 export function initAktivnost() {
   setTimeout(() => beat(), 15000);
   setInterval(() => beat(), HEARTBEAT_MS);

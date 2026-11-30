@@ -26,6 +26,7 @@ function server() {
     ],
     drustvo_uloge: [{ korisnik_id: PRED.id, uloga: 'predsjednik' }],
     revir_vodje: [{ revir_id: R.krupa, korisnik_id: LVR.id }],
+    aktivnost_pregled: [{ korisnik_id: PRED.id }], // samo označen korisnik (migracija 060)
     aktivnost: [{ korisnik_id: ID(11), zadnje_online: new Date(Date.now() - 3 * 3600000).toISOString(), verzija: 'v2.1.4' }],
   };
   return { db, async handle(route) {
@@ -102,7 +103,7 @@ test('Članovi i grupe: običan lovac nema pločicu u Meniju', async ({ page }) 
   await expect(page.locator('#btn-clanovi')).toBeHidden();
 });
 
-test('Članovi i grupe: aktivnost (online i verzija) vide administrator i predsjednik, a lovovođa revira ne', async ({ page }) => {
+test('Članovi i grupe: aktivnost (online i verzija) vidi samo označen korisnik', async ({ page }) => {
   await setup(page, PRED);
   await otvori(page);
   await page.locator('#btn-cp-sve').click();
