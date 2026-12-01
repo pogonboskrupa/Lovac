@@ -2,6 +2,7 @@
 // lovovođe sekcija i grupovođe. Podaci su iz keša sekcija (`cachedSekcije`); server (RLS) odlučuje šta ko smije vidjeti.
 import { groupedIds, elsewhereIds } from './grupe.js';
 import { MAX_LOVOCUVARA } from './hijerarhija.js';
+import { matchesQuery } from './pretraga.js';
 
 // Tab vide rukovodioci: admin, predsjednik, lovočuvari, lovovođe (udruženja, revira, sekcije). Uloga se nikad ne izvodi iz imena.
 export function canSeeLd(me, ctx = {}) {
@@ -54,7 +55,8 @@ export function ldTree(ctx = {}, nameOf = () => '') {
       brojGrupa += grupe.filter((g) => g.nivo === 'grupa').length;
       return { nivo: 'sekcija', kljuc: `s:${s.id}`, meta: { uloga: 'lovovodja_sekcije', korisnikId: s.grupovodja_id || null, sekcijaId: s.id, revirId: r.id, dodajGrupu: true }, uloga: s.naziv, ulogaOznaka: 'Lovovođa sekcije', ime: s.grupovodja_id ? ime(s.grupovodja_id) : '', napomena: `${odobreni(s.id).length} članova`, djeca: grupe };
     });
-    return { nivo: 'revir', kljuc: `r:${r.id}`, meta: { uloga: 'lovovodja_revira', korisnikId: v?.korisnik_id || null, revirId: r.id }, uloga: `Revir ${r.naziv}`, ulogaOznaka: 'Lovovođa revira', ime: v ? ime(v.korisnik_id) : '', napomena: '', djeca };
+    const brLovaca = djeca.reduce((n, sk) => n + (parseInt(sk.napomena, 10) || 0), 0);
+    return { nivo: 'revir', kljuc: `r:${r.id}`, meta: { uloga: 'lovovodja_revira', korisnikId: v?.korisnik_id || null, revirId: r.id }, uloga: `Revir ${r.naziv}`, ulogaOznaka: 'Lovovođa revira', ime: v ? ime(v.korisnik_id) : '', napomena: `${djeca.length} sekcija · ${brLovaca} članova`, djeca };
   });
   const lc = sa('lovocuvar');
   const idsLc = ids('lovocuvar');
@@ -139,4 +141,21 @@ export function groupAddable(sekcijaId, ctx = {}, nameOf = () => '') {
   return (ctx.clanovi || []).filter((c) => c.sekcija_id === sekcijaId && c.status === 'odobren' && !ids.has(c.grupa_id) && !vode.has(c.korisnik_id) && !skip.has(c.korisnik_id))
     .map((c) => ({ id: c.korisnik_id, ime: nameOf(c.korisnik_id) })).filter((x) => x.ime)
     .sort((a, b) => String(a.ime).localeCompare(String(b.ime), 'bs'));
+}
+
+// Je li čvor mjesto koje se popunjava (grupa, lovac i "bez grupe" nisu mjesta).
+const jeMjesto = (c) => !['grupa', 'lovac', 'bez-grupe'].includes(c.nivo);
+
+// Pretraga i filter "samo slobodna mjesta": čvor ostaje ako sam odgovara ili ako mu je ostao ijedan potomak; čvor koji sam
+// odgovara pretrazi zadržava svu djecu (pretraga sekcije pokaže cijelu sekciju). Vraća novo stablo, original se ne mijenja.
+export function filterTree(c, { q = '', samoSlobodna = false } = {}) {
+  const upit = String(q || '').trim();
+  if (!upit && !samoSlobodna) return c;
+  const sam = (n) => (!upit || matchesQuery([n.ime, n.uloga, n.ulogaOznaka, n.napomena], upit)) && (!samoSlobodna || (jeMjesto(n) && !n.ime));
+  const rek = (n) => {
+    const djeca = n.djeca.map(rek).filter(Boolean);
+    if (sam(n)) return upit && !samoSlobodna ? n : { ...n, djeca };
+    return djeca.length ? { ...n, djeca } : null;
+  };
+  return rek(c);
 }

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { canSeeLd, ldTree } from '../../static/js/ld-grmec.js';
+import { filterTree } from '../../static/js/ld-grmec.js';
 import { ldHtml, jeSklopljen } from '../../static/js/ld-grmec-ui.js';
 
 const names = { p: 'Petar Predsjednik', l1: 'Luka Prvi', l2: 'Luka Drugi', ld: 'Vođa Udruženja', rv: 'Vođa Revira', s1: 'Sekcija Prvi', g1: 'Goran Grupovođa', x: 'Obični Lovac' };
@@ -176,4 +177,27 @@ test('promjena grupovođe: nudi članove te grupe i one bez grupe, ne i vođe dr
   };
   const nm = (id) => id.toUpperCase();
   assert.deepEqual(groupLeaderChoices('s1', 'g1', c, nm).map((x) => x.id), ['b', 'c']);
+});
+
+test('LD Grmeč: pretraga i filter slobodnih mjesta sužavaju stablo, a original ostaje', () => {
+  const { korijen } = ldTree(ctx, nameOf);
+  assert.equal(filterTree(korijen, {}), korijen);
+  const imena = (c, o = []) => { o.push(c.ime || c.uloga); c.djeca.forEach((d) => imena(d, o)); return o; };
+  const q = filterTree(korijen, { q: 'goran' });
+  assert.deepEqual(imena(q).filter((x) => x === 'Goran Grupovođa'), ['Goran Grupovođa']);
+  assert.ok(!imena(q).includes('Luka Prvi'), 'drugi lovci ispadaju');
+  assert.ok(imena(q).includes('Petar Predsjednik'), 'put do pogotka ostaje');
+  // pretraga sekcije pokaže cijelu sekciju (grupu sa grupovođom)
+  assert.ok(imena(filterTree(korijen, { q: 'krupa 1' })).includes('Goran Grupovođa'));
+  assert.equal(filterTree(korijen, { q: 'nepostojeci-xyz' }), null);
+  const slobodna = filterTree(korijen, { samoSlobodna: true });
+  assert.ok(imena(slobodna).includes('Lovočuvar udruženja 2'), 'slobodno mjesto lovočuvara');
+  assert.ok(!imena(slobodna).includes('Luka Prvi'), 'popunjeno mjesto ne ostaje');
+  assert.ok(imena(korijen).includes('Luka Prvi'), 'original nepromijenjen');
+});
+
+test('LD Grmeč: revir ima zbir sekcija i članova', () => {
+  const { korijen } = ldTree(ctx, nameOf);
+  const krupa = korijen.djeca[2].djeca.find((r) => r.uloga === 'Revir Krupa');
+  assert.match(krupa.napomena, /^2 sekcija · \d+ članova$/);
 });

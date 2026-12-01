@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="static/libs/leaflet/leaflet.css">
 <link rel="stylesheet" href="static/css/app.css">
 <script>
-  const APP_VER = 'v2.2.0';
+  const APP_VER = 'v2.2.1';
   window.APP_VER = APP_VER;
 </script>
 </head>
@@ -603,10 +603,10 @@
 
   <div id="p-tabovi" class="segment p-tabovi" role="tablist" aria-label="Postavke">
     <button type="button" role="tab" data-ptab="opste" aria-pressed="true">Opšte</button>
-    <button type="button" role="tab" data-ptab="podaci" aria-pressed="false">Podaci</button>
+    <button type="button" role="tab" data-ptab="ld" aria-pressed="false" hidden>Struktura LD Grmeč</button>
     <button type="button" role="tab" data-ptab="nalog" aria-pressed="false">Nalog</button>
     <button type="button" role="tab" data-ptab="profil" aria-pressed="false">Profil lovca</button>
-    <button type="button" role="tab" data-ptab="ld" aria-pressed="false" hidden>Struktura LD Grmeč</button>
+    <button type="button" role="tab" data-ptab="podaci" aria-pressed="false">Podaci</button>
   </div>
 
   <div id="p-opste">
@@ -754,6 +754,10 @@
 
   <div id="p-ld" hidden>
     <p id="ldg-uputa" class="sitno"></p>
+    <div class="ld-trazi-red">
+      <input id="ldg-trazi" type="search" placeholder="Traži lovca, ulogu ili sekciju" autocomplete="off" aria-label="Traži u strukturi">
+      <button id="btn-ldg-slobodna" class="dugme" type="button" aria-pressed="false">Samo slobodna mjesta</button>
+    </div>
     <div id="ldg-sadrzaj"></div>
     <section id="ldg-korisnici" class="p-kartica ld-korisnici" hidden>
       <h3>Korisnici i odobrenja</h3>

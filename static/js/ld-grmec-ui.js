@@ -4,7 +4,7 @@ import { cachedSekcije, downloadSekcije } from './sekcije-ui.js';
 import { memberName, refreshMembers } from './dijeljenje-ui.js';
 import { connectionQuality } from './net.js';
 import { isServerConfigured } from './config.js';
-import { canSeeLd, ldTree, ldCandidates, canAddToGroup, groupAddable, groupLeaderChoices } from './ld-grmec.js';
+import { canSeeLd, filterTree, ldTree, ldCandidates, canAddToGroup, groupAddable, groupLeaderChoices } from './ld-grmec.js';
 import { loadJSON } from './storage.js';
 import { toast, escapeHtml } from './ui.js';
 import { assignRole, removeRole } from './uloge-dodjela.js';
@@ -60,7 +60,7 @@ const kljuceviLovaca = (c, out = []) => { if (c.kljuc && zadanoSklopljen(c.kljuc
 const cvor = (c, o) => {
   const naslov = c.ulogaOznaka ? `${c.ulogaOznaka} · ${c.uloga}` : c.uloga;
   const prazno = c.prazno || 'Nije postavljen';
-  const sklopljen = jeSklopljen(c.kljuc, o.sklopljeno);
+  const sklopljen = !o.sveOtvoreno && jeSklopljen(c.kljuc, o.sklopljeno);
   const kontrole = c.meta ? (c.nivo === 'grupa' ? urediGrupu(c, o) : o.edit ? uredi(c, o) : '') : '';
   // bez korisnikId: ključ se ne smije promijeniti kad se uloga dodijeli, inače se "Uredi" zatvori usred rada
   const kljucU = c.meta ? `${c.meta.uloga}|${c.meta.revirId || ''}|${c.meta.sekcijaId || ''}|${c.meta.grupaId || ''}` : '';
@@ -89,6 +89,11 @@ export function ldHtml(tree, opcijeUredi = {}) {
     <ul class="ld-stablo" role="tree">${cvor(tree.korijen, o)}</ul>`;
 }
 
+// Prikaz bez ijednog čvora kad pretraga ili filter ništa ne daju.
+export function ldPrazno() {
+  return '<p class="sitno ld-nista">Nema rezultata za ovu pretragu.</p>';
+}
+
 const DRUSTVO = ['predsjednik', 'lovocuvar', 'lovovodja_drustva'];
 
 export function initLdGrmec() {
@@ -98,6 +103,8 @@ export function initLdGrmec() {
   let armed = null; // dvaput: "Skini" traži drugi dodir
   const sklopljeno = new Set(); // odstupanja od zadanog (grupe sklopljene, revir/sekcija rasklopljeni), u memoriji
   let zadnjeStablo = null;
+  let upit = '';
+  let samoSlobodna = false;
   const urediOtvoreno = new Set(); // koje su kartice "Uredi" otvorene (preživi ponovno crtanje)
   const me = () => cachedProfile();
   const edit = () => Boolean(me()?.is_admin);
@@ -113,8 +120,10 @@ export function initLdGrmec() {
     const izabrano = new Map([...$('ldg-sadrzaj').querySelectorAll('.ld-uredi')].map((el) => [kljuc(el),
       [el.querySelector('.ld-izbor')?.value || '', el.querySelector('.ld-izbor-grupa')?.value || '', el.querySelector('.ld-izbor-gv')?.value || '']]));
     zadnjeStablo = ldTree(ctx, memberName);
-    $('ldg-sadrzaj').innerHTML = ldHtml(zadnjeStablo, {
-      edit: edit(), sklopljeno, urediOtvoreno,
+    const filtrirano = filterTree(zadnjeStablo.korijen, { q: upit, samoSlobodna });
+    const aktivanFilter = Boolean(upit.trim() || samoSlobodna);
+    $('ldg-sadrzaj').innerHTML = !filtrirano ? ldPrazno() : ldHtml({ ...zadnjeStablo, korijen: filtrirano }, {
+      edit: edit(), sklopljeno, urediOtvoreno, sveOtvoreno: aktivanFilter,
       candidates: (meta, popuna) => ldCandidates(meta, ctx, users, memberName, popuna),
       canAdd: (sekcijaId) => canAddToGroup(me(), ctx, sekcijaId),
       addable: (sekcijaId) => groupAddable(sekcijaId, ctx, memberName),
@@ -245,6 +254,13 @@ export function initLdGrmec() {
     if (k === undefined) return;
     if (e.target.open) urediOtvoreno.add(k); else urediOtvoreno.delete(k);
   }, true);
+  // Pretraga i filter su van dijela koji se ponovo crta, pa upisano ne nestaje kad stignu podaci sa servera.
+  $('ldg-trazi').addEventListener('input', (e) => { upit = e.target.value; draw(); });
+  $('btn-ldg-slobodna').addEventListener('click', (e) => {
+    samoSlobodna = !samoSlobodna;
+    e.currentTarget.setAttribute('aria-pressed', String(samoSlobodna));
+    draw();
+  });
   $('btn-ldg-korisnici').addEventListener('click', () => $('btn-korisnici').click());
   document.addEventListener('postavke:ld', refresh);
   document.addEventListener('sekcije:promjena', load);

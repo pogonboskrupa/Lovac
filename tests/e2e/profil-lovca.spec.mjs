@@ -146,7 +146,7 @@ test('profil lovca: avatar, pas (ime i slika), oprema i telefon; sačuvano na te
 
   await page.reload();
   await page.locator('#btn-postavke').click();
-  await page.locator('#p-tabovi [data-ptab]').nth(1).click();
+  await page.locator('#p-tabovi [data-ptab="profil"]').click();
   await expect(page.locator('#pf-pas-ime')).toHaveValue('Rex');
   await expect(page.locator('#pf-avatar')).toHaveClass(/ima-sliku/);
 });

@@ -2130,3 +2130,10 @@ button:is([id*="-zatvori"], [data-akcija="obrisi"], [data-akcija^="ukloni"], [da
 .kor-akt[data-online="da"] { color: var(--teren, #0f766e); font-weight: 700; }
 .kor-akt[data-verzija="stara"] { color: var(--opasno-tekst, #a11515); }
 .cp-akt { display: block; margin-left: 44px; }
+
+/* Struktura LD Grmeč (v2.2.1): pretraga i filter slobodnih mjesta */
+.ld-trazi-red { display: flex; gap: 8px; align-items: center; margin: 4px 0 10px; }
+.ld-trazi-red input { flex: 1; min-width: 0; min-height: 48px; font-size: 16px; }
+.ld-trazi-red .dugme { flex: none; min-height: 48px; }
+.ld-trazi-red .dugme[aria-pressed="true"] { border-color: var(--naglasak); color: var(--naglasak); }
+.ld-nista { padding: 12px; border: 1.5px dashed var(--okvir); border-radius: 12px; }

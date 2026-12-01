@@ -72,13 +72,15 @@ export function initArhiva() {
   let selectedDay = null;
   const renderCalendar = () => {
     const today = todayIso();
-    if (!month) month = initialMonth(hunts, today);
+    // Mjesec se pamti tek kad ima lovova: prvo crtanje sa praznim spiskom (dok stignu iz keša) ne smije zaključati tekući mjesec.
+    if (!month && hunts.length) month = initialMonth(hunts, today);
+    const prikaz = month || initialMonth(hunts, today);
     const by = huntsByDate(hunts);
-    const st = monthStats(hunts, month);
-    $('arh-mjesec').textContent = monthLabel(month);
+    const st = monthStats(hunts, prikaz);
+    $('arh-mjesec').textContent = monthLabel(prikaz);
     $('arh-mjesec-info').textContent = st.lovova ? `${st.lovova} lov${st.lovova === 1 ? '' : st.lovova < 5 ? 'a' : 'ova'} u ${st.dana} dan${st.dana === 1 ? '' : 'a'}` : 'Nema lovova u ovom mjesecu';
     $('arh-kalendar').innerHTML = `<div class="arh-kal-red arh-kal-dani">${DANI.map((d) => `<span>${d}</span>`).join('')}</div>`
-      + monthGrid(month, today).map((w) => `<div class="arh-kal-red">${w.map((c) => {
+      + monthGrid(prikaz, today).map((w) => `<div class="arh-kal-red">${w.map((c) => {
         const list = by.get(c.datum) || [];
         const live = list.some((z) => z.lov.status === 'u_toku');
         return `<button type="button" class="arh-dan" data-datum="${c.datum}" data-u-mjesecu="${c.uMjesecu}" ${c.danas ? 'data-danas="true"' : ''}
@@ -100,8 +102,8 @@ export function initArhiva() {
     if (name === 'kalendar') renderCalendar();
   };
   $('arh-tabovi').addEventListener('click', (e) => { const b = e.target.closest('[data-arhtab]'); if (b) setTab(b.dataset.arhtab); });
-  $('btn-arh-mj-nazad').addEventListener('click', () => { month = shiftMonth(month, -1); renderCalendar(); });
-  $('btn-arh-mj-naprijed').addEventListener('click', () => { month = shiftMonth(month, 1); renderCalendar(); });
+  $('btn-arh-mj-nazad').addEventListener('click', () => { month = shiftMonth(month || initialMonth(hunts, todayIso()), -1); renderCalendar(); });
+  $('btn-arh-mj-naprijed').addEventListener('click', () => { month = shiftMonth(month || initialMonth(hunts, todayIso()), 1); renderCalendar(); });
   $('arh-kalendar').addEventListener('click', (e) => {
     const b = e.target.closest('[data-datum]');
     if (!b) return;

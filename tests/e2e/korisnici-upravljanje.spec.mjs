@@ -398,3 +398,27 @@ test('korisnik mijenja svoje ime i prezime u Postavkama (tab Nalog)', async ({ p
   await expect(page.locator('#ime-status')).toContainText('Spremljeno');
   await expect(page.locator('#p-ime')).toContainText('Adin Administrator');
 });
+
+test('Struktura LD Grmeč: tab je na drugom mjestu (Podaci zadnji), pretraga i filter slobodnih mjesta', async ({ page }) => {
+  await setup(page);
+  await page.addInitScript(() => localStorage.setItem('lovac.clanovi', JSON.stringify([
+    { id: 'g1', ime: 'Goran', prezime: 'Lovovođa sekcije', odobren: true }])));
+  await page.reload();
+  await page.locator('#btn-postavke').click();
+  const tabovi = await page.locator('#p-tabovi [data-ptab]:visible').evaluateAll((els) => els.map((e) => e.dataset.ptab));
+  expect(tabovi).toEqual(['opste', 'ld', 'nalog', 'profil', 'podaci']);
+  await page.locator('#p-tabovi [data-ptab="ld"]').click();
+  const ld = page.locator('#ldg-sadrzaj');
+  await expect(ld.locator('.ld-cvor[data-nivo="sekcija"]').first()).toBeVisible(); // podaci o sekcijama stižu u pozadini
+  const svi = await ld.locator('.ld-cvor').count();
+  await page.fill('#ldg-trazi', 'goran');
+  await expect(ld.locator('.ld-kartica-cvora', { hasText: 'Goran Lovovođa sekcije' }).first()).toBeVisible();
+  expect(await ld.locator('.ld-cvor').count()).toBeLessThan(svi);
+  await page.fill('#ldg-trazi', 'nepostojeci-xyz');
+  await expect(ld.locator('.ld-nista')).toBeVisible();
+  await page.fill('#ldg-trazi', '');
+  await page.locator('#btn-ldg-slobodna').click();
+  await expect(page.locator('#btn-ldg-slobodna')).toHaveAttribute('aria-pressed', 'true');
+  await expect(ld.locator('.ld-kartica-cvora[data-prazno="true"]').first()).toBeVisible();
+  await expect(ld.locator('.ld-kartica-cvora[data-prazno="false"]')).toHaveCount(0);
+});
