@@ -166,6 +166,10 @@ test('Korisnici: "Odobri i primi u sekciju" odobri nalog I prijem u traženu sek
 test('značka "čeka odluku" se osvježava sama (HEAD upit), ne samo pri otvaranju ekrana', async ({ page }) => {
   await setup(page);
   let heads = 0;
+  // ostale tabele odgovaraju odmah: nezarutirani zahtjevi vise do isteka roka i spuste ocjenu veze na "nema" prije prve provjere značke
+  await page.route(/lazni\.supabase\.test\/rest\/v1\/(?!korisnici)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+  // provjera veze mora uspjeti, inače ocjena veze ostane "nema" (auth pozivi vise) i značka se ne osvježava
+  await page.route(/lazni\.supabase\.test\/auth\/v1\/health/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   await page.route(/lazni\.supabase\.test\/rest\/v1\/korisnici\?.*odobren=eq\.false/, (r) => {
     heads++;
     return r.fulfill({ status: 200, headers: { 'content-range': '*/3', 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range' }, body: '[]' });
