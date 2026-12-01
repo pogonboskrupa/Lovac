@@ -15,7 +15,7 @@ function lastBeat() {
 export async function beat({ force = false } = {}) {
   const me = cachedProfile();
   const sb = getClient();
-  if (!me?.id || !sb || nemaTabele || connectionQuality() === 'nema') return false;
+  if (!me?.id || !sb || nemaTabele || (!force && connectionQuality() === 'nema')) return false; // izričit poziv (force) ne čeka ocjenu veze: zahtjev ima vlastiti rok
   if (!force && !shouldBeat(lastBeat())) return false;
   try {
     const { error } = await sb.from('aktivnost').upsert(
