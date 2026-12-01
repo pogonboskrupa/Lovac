@@ -422,3 +422,40 @@ test('Struktura LD Grmeč: tab je na drugom mjestu (Podaci zadnji), pretraga i f
   await expect(ld.locator('.ld-kartica-cvora[data-prazno="true"]').first()).toBeVisible();
   await expect(ld.locator('.ld-kartica-cvora[data-prazno="false"]')).toHaveCount(0);
 });
+
+test('Uvoz korisnika: provjera bez izmjena, pa nalog + grupovođa + lovac u njegovu grupu; PIN se generiše', async ({ page }) => {
+  const { zahtjevi, db } = await setup(page);
+  const kreirani = [];
+  await page.route(/lazni\.supabase\.test\/rest\/v1\/rpc\/kreiraj_korisnika/, (route) => {
+    const b = route.request().postDataJSON();
+    kreirani.push(b);
+    db.korisnici.push({ id: `n-${b.p_ime}`, ime: b.p_ime, prezime: b.p_prezime, odobren: true, is_admin: false });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: `n-${b.p_ime}`, odobren: true }) });
+  });
+  await page.locator('#btn-korisnici-uvoz').click();
+  await expect(page.locator('#uvoz-korisnika')).toBeVisible();
+  await page.fill('#uvoz-tekst', [
+    'IME\tPREZIME\tŠIFRA\tULOGA\tREVIR\tSEKCIJA\tGRUPA\tNADIMAK',
+    'Ivo\tIvić\t\tGrupovođa\tKrupa\tKrupa 1\t\t',
+    'Jozo\tJozić\t\t\tKrupa\tKrupa 1\tIvo Ivić\t',
+    'Pero\tNepoznat\t\t\tNema\tKrupa 1\t\t',
+  ].join('\n'));
+  await page.locator('#btn-uvoz-provjeri').click();
+  await expect(page.locator('#uvoz-brojke')).toContainText('2');
+  await expect(page.locator('#uvoz-greske li')).toHaveCount(1);
+  await expect(page.locator('#uvoz-greske li')).toContainText('revir "Nema" ne postoji');
+  expect(kreirani).toHaveLength(0); // provjera ništa ne mijenja
+  await expect(page.locator('#btn-uvoz-pokreni')).toContainText('Napravi 2 naloga');
+  await page.locator('#btn-uvoz-pokreni').click(); // prvi dodir samo traži potvrdu
+  expect(kreirani).toHaveLength(0);
+  await page.locator('#btn-uvoz-pokreni').click();
+  await expect(page.locator('#uvoz-rezultat')).toBeVisible();
+  await expect(page.locator('#uvoz-rezultat-tekst')).toContainText('napravljeno 2');
+  expect(kreirani.map((k) => k.p_ime)).toEqual(['Ivo', 'Jozo']); // grupovođa prije lovca
+  for (const k of kreirani) expect(k.p_pin).toMatch(/^\d{6}$/);
+  expect(kreirani[0].p_sekcija).toBe('s1');
+  expect(db.grupe.some((g) => g.grupovodja_id === 'n-Ivo' && g.sekcija_id === 's1')).toBe(true);
+  const uGrupu = poslano(zahtjevi, (z) => z.rpc === 'dodijeli_grupu').filter((z) => z.body.p_korisnik === 'n-Jozo');
+  expect(uGrupu).toHaveLength(1);
+  expect(uGrupu[0].body.p_grupa).toBe('gnova');
+});

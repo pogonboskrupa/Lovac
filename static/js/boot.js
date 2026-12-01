@@ -62,6 +62,7 @@ import { initGrupaTraka } from './grupa-traka-ui.js';
 import { initClanoviPregled } from './clanovi-pregled-ui.js';
 import { initLovNadzor } from './lov-nadzor-ui.js';
 import { initNoviLovac } from './novi-lovac-ui.js';
+import { initUvozKorisnika } from './uvoz-korisnika-ui.js';
 import { initLdGrmec } from './ld-grmec-ui.js';
 import { initMeni } from './meni-ui.js';
 import { initStan } from './stan-ui.js';
@@ -146,6 +147,7 @@ function enter(screen) {
       ['stan', () => initStan()],
       ['meni', () => initMeni()],
       ['novi-lovac', () => initNoviLovac()],
+      ['uvoz-korisnika', () => initUvozKorisnika()],
       ['ld-grmec', () => initLdGrmec()],
       ['pas', () => initPas(globalThis.L, map)],
       ['moja-lokacija', () => initMojaLokacija(globalThis.L, map)],

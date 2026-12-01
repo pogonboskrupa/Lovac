@@ -2137,3 +2137,12 @@ button:is([id*="-zatvori"], [data-akcija="obrisi"], [data-akcija^="ukloni"], [da
 .ld-trazi-red .dugme { flex: none; min-height: 48px; }
 .ld-trazi-red .dugme[aria-pressed="true"] { border-color: var(--naglasak); color: var(--naglasak); }
 .ld-nista { padding: 12px; border: 1.5px dashed var(--okvir); border-radius: 12px; }
+
+/* Uvoz korisnika (v2.2.3) */
+#uvoz-korisnika textarea { width: 100%; min-height: 120px; font-size: 16px; font-family: ui-monospace, monospace; box-sizing: border-box; border: 2px solid var(--okvir); border-radius: 12px; background: transparent; color: inherit; padding: 8px; }
+.uvoz-alati { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.uvoz-alati .dugme { flex: 1 1 160px; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; }
+.uvoz-greske { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; max-height: 40vh; overflow-y: auto; }
+.uvoz-greske li { padding: 8px 10px; border: 1.5px solid var(--opasno-tekst, #b91c1c); border-radius: 12px; font-size: 14px; }
+#uvoz-napredak { width: 100%; height: 12px; margin-top: 8px; }
+#uvoz-rezultat { margin-top: 12px; padding: 12px; border: 1.5px solid var(--okvir); border-radius: 12px; }

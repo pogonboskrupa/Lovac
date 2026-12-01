@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="static/libs/leaflet/leaflet.css">
 <link rel="stylesheet" href="static/css/app.css">
 <script>
-  const APP_VER = 'v2.2.2';
+  const APP_VER = 'v2.2.3';
   window.APP_VER = APP_VER;
 </script>
 </head>
@@ -880,11 +880,44 @@
     <input id="kor-trazi" type="search" class="kor-trazi" placeholder="Traži korisnika" autocomplete="off" aria-label="Traži po imenu, prezimenu ili nadimku">
     <button id="btn-korisnici-osvjezi" class="dugme" type="button">Osvježi</button>
     <button id="btn-korisnici-novi" class="dugme glavno" type="button">Novi korisnik</button>
+    <button id="btn-korisnici-uvoz" class="dugme" type="button">Uvoz iz tabele</button>
   </div>
   <label class="kor-sek-filter">Sekcija<select id="kor-sekcija" aria-label="Filter po sekciji"><option value="">Sve sekcije</option></select></label>
   <p id="korisnici-status" class="status" role="status"></p>
   <ul id="korisnici-spisak" class="spisak"></ul>
   <p id="korisnici-prazno" class="sitno" hidden>Nema korisnika za ovaj prikaz.</p>
+</section>
+<section id="uvoz-korisnika" class="list-preko" role="dialog" aria-modal="true" aria-labelledby="uvoz-naslov" hidden>
+  <header class="postavke-glava">
+    <h2 id="uvoz-naslov">Uvoz korisnika</h2>
+    <button id="btn-uvoz-zatvori" class="ikona-dugme" type="button" aria-label="Zatvori"><svg class="ic"><use href="#ic-close"/></svg></button>
+  </header>
+  <p class="sitno">Kolone tabele: <b>IME, PREZIME, ŠIFRA, ULOGA, REVIR, SEKCIJA, GRUPA, NADIMAK / BROJ ČLANA</b>. Šifru ostavi praznu da je aplikacija sama generiše. U koloni GRUPA je ime i prezime grupovođe. Uloga: Lovac (ili prazno), Grupovođa, Lovovođa sekcije, Lovovođa revira, Lovovođa udruženja, Lovočuvar, Predsjednik. Radi uz internet. Aplikacija ne zamjenjuje službeni spisak članova društva.</p>
+  <div class="uvoz-alati">
+    <button id="btn-uvoz-predlozak" class="dugme" type="button">Preuzmi predložak (CSV)</button>
+    <label class="dugme uvoz-fajl" for="uvoz-fajl">Izaberi CSV fajl</label>
+    <input id="uvoz-fajl" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain,*/*" hidden>
+  </div>
+  <label for="uvoz-tekst" class="sitno">Ili zalijepi redove iz Google Sheets-a (zaglavlje je neobavezno):</label>
+  <textarea id="uvoz-tekst" rows="6" spellcheck="false" placeholder="IME&#9;PREZIME&#9;ŠIFRA&#9;ULOGA&#9;REVIR&#9;SEKCIJA&#9;GRUPA&#9;NADIMAK"></textarea>
+  <div class="red-dugmadi">
+    <button id="btn-uvoz-provjeri" class="dugme glavno" type="button">Provjeri (bez izmjena)</button>
+  </div>
+  <p id="uvoz-status" class="status" role="status"></p>
+  <div id="uvoz-izvjestaj" hidden>
+    <div id="uvoz-brojke" class="ld-plocice"></div>
+    <ul id="uvoz-greske" class="uvoz-greske"></ul>
+    <div class="red-dugmadi">
+      <button id="btn-uvoz-pokreni" class="dugme glavno" type="button" disabled>Napravi naloge</button>
+      <button id="btn-uvoz-stani" class="dugme" type="button" hidden>Zaustavi</button>
+    </div>
+    <progress id="uvoz-napredak" max="1" value="0" hidden></progress>
+  </div>
+  <div id="uvoz-rezultat" hidden>
+    <p id="uvoz-rezultat-tekst"></p>
+    <p class="sitno">PIN-ovi su samo u ovom izvještaju i ne čuvaju se u aplikaciji. Preuzmi spisak i predaj ih lovcima, pa ga obriši; lovac PIN mijenja u Postavke → Nalog. Izgubljen PIN admin postavlja u Korisnici i odobrenja.</p>
+    <button id="btn-uvoz-izvoz" class="dugme glavno" type="button">Preuzmi spisak sa PIN-ovima (CSV)</button>
+  </div>
 </section>
 
 <section id="objekt-forma" class="list-preko" role="dialog" aria-modal="true" aria-labelledby="objekt-forma-naslov" hidden>
